@@ -102,9 +102,6 @@ async function runPrerender() {
 
   const baseTemplate = fs.readFileSync(indexHtmlPath, "utf8");
 
-  // Preserve a clean SPA fallback shell for private/authenticated routes on Vercel
-  fs.writeFileSync(path.join(distDir, "spa-fallback.html"), baseTemplate, "utf8");
-
   await build({
     configFile: path.join(rootDir, "vite.config.ts"),
     logLevel: "silent",
