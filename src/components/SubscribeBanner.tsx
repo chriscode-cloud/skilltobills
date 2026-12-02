@@ -1,27 +1,51 @@
 import React, { useState } from "react";
-import { CheckCircle2, Loader2 } from "lucide-react";
+import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export const SubscribeBanner: React.FC = () => {
   const [email, setEmail] = useState("");
   const [subscribed, setSubscribed] = useState(false);
+  const [statusMessage, setStatusMessage] = useState("");
+  const [errorMessage, setErrorMessage] = useState("");
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email.trim() || loading) return;
+    if (loading) return;
+
+    const cleanEmail = email.trim().toLowerCase();
+    setErrorMessage("");
+
+    if (!EMAIL_PATTERN.test(cleanEmail)) {
+      setErrorMessage("Please enter a valid email address.");
+      return;
+    }
 
     setLoading(true);
     try {
       if (isSupabaseConfigured && supabase) {
-        await supabase
+        const { error } = await supabase
           .from("newsletter_subscribers")
-          .insert({ email: email.trim().toLowerCase() });
+          .insert({ email: cleanEmail });
+
+        if (error) {
+          const msg = (error.message || "").toLowerCase();
+          if (error.code === "23505" || msg.includes("duplicate") || msg.includes("unique")) {
+            setStatusMessage("You're already on the insider list!");
+            setSubscribed(true);
+            return;
+          }
+          throw error;
+        }
       }
+
+      setStatusMessage("You're on the insider list!");
       setSubscribed(true);
-    } catch (err) {
-      console.warn("Newsletter subscription offline fallback:", err);
-      setSubscribed(true);
+      setEmail("");
+    } catch (err: any) {
+      setErrorMessage(err?.message || "Could not subscribe right now. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -58,26 +82,45 @@ export const SubscribeBanner: React.FC = () => {
           {subscribed ? (
             <div className="bg-white/15 border border-white/40 px-6 py-3.5 rounded-full flex items-center justify-center gap-2 text-white font-bold text-sm backdrop-blur-xs">
               <CheckCircle2 className="w-5 h-5 text-[#D4F636]" />
-              <span>You&apos;re on the insider list!</span>
+              <span>{statusMessage || "You're on the insider list!"}</span>
             </div>
           ) : (
-            <div>
-              <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row items-center gap-2">
+            <div className="space-y-2">
+              <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row items-center gap-2" noValidate>
                 <input
                   type="email"
                   required
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    if (errorMessage) setErrorMessage("");
+                  }}
                   placeholder="Your email address"
-                  className="bg-white text-slate-900 text-sm px-5 py-3.5 rounded-full outline-none focus:ring-2 focus:ring-[#D4F636] w-full sm:w-64"
+                  aria-label="Email address for Skill2Bills updates"
+                  disabled={loading}
+                  className="bg-white text-slate-900 text-sm px-5 py-3.5 rounded-full outline-none focus:ring-2 focus:ring-[#D4F636] w-full sm:w-64 disabled:opacity-60"
                 />
                 <button
                   type="submit"
-                  className="bg-[#D4F636] hover:bg-[#c2e42b] text-black font-bold text-sm px-7 py-3.5 rounded-full transition-all duration-200 shrink-0 cursor-pointer w-full sm:w-auto shadow-sm"
+                  disabled={loading}
+                  className="bg-[#D4F636] hover:bg-[#c2e42b] text-black font-bold text-sm px-7 py-3.5 rounded-full transition-all duration-200 shrink-0 cursor-pointer w-full sm:w-auto shadow-sm flex items-center justify-center gap-2 disabled:opacity-60"
                 >
-                  Subscribe
+                  {loading ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>Subscribing...</span>
+                    </>
+                  ) : (
+                    <span>Subscribe</span>
+                  )}
                 </button>
               </form>
+              {errorMessage && (
+                <p role="alert" className="text-xs text-red-300 flex items-center justify-center md:justify-start gap-1.5 px-2">
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                  <span>{errorMessage}</span>
+                </p>
+              )}
             </div>
           )}
         </div>

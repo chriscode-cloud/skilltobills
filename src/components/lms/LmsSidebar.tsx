@@ -12,7 +12,6 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { BrandLogo } from "../BrandLogo";
-import { ADMIN_EMAILS } from "../../lib/auth";
 
 interface LmsSidebarProps {
   currentTab: "dashboard" | "course" | "resources" | "community" | "settings";
@@ -20,6 +19,7 @@ interface LmsSidebarProps {
   onExit: () => void;
   onLogout?: () => void;
   userEmail?: string;
+  isAdmin?: boolean;
   courseTitle?: string;
 }
 
@@ -28,7 +28,7 @@ export const LmsSidebar: React.FC<LmsSidebarProps> = ({
   onSelectTab,
   onExit,
   onLogout,
-  userEmail,
+  isAdmin = false,
 }) => {
   return (
     <aside className="w-full md:w-56 bg-[#000000] border-b md:border-b-0 md:border-r border-zinc-900 flex flex-col justify-between p-4 shrink-0 z-30 font-sans">
@@ -160,7 +160,7 @@ export const LmsSidebar: React.FC<LmsSidebarProps> = ({
                 <span>Settings</span>
               </button>
 
-              {(userEmail && ADMIN_EMAILS.some((e) => e.toLowerCase() === userEmail.toLowerCase().trim())) && (
+              {isAdmin && (
                 <a
                   href="/admin"
                   className="w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-black bg-[#D4F636]/10 text-[#D4F636] border border-[#D4F636]/30 hover:bg-[#D4F636]/20 transition-all cursor-pointer text-left my-1"

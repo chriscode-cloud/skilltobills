@@ -1,6 +1,6 @@
 import React from "react";
 import { Outlet, useNavigate, useLocation } from "react-router-dom";
-import { AuthUser } from "../../lib/auth";
+import { AuthUser, isUserAdmin } from "../../lib/auth";
 import { LmsSidebar } from "../lms/LmsSidebar";
 import { LearnerFeedbackPopup } from "../feedback/LearnerFeedbackPopup";
 import { findCourseBySlugOrId } from "../lms/courseUtils";
@@ -106,6 +106,7 @@ export const AppShell: React.FC<AppShellProps> = ({ currentUser, onLogout }) => 
           onExit={() => navigate("/")}
           onLogout={handleUserLogout}
           userEmail={currentUser.email}
+          isAdmin={isUserAdmin(currentUser)}
         />
         <main className="flex-1 min-w-0 overflow-y-auto bg-black min-h-screen relative">
           <Outlet />

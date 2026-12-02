@@ -30,7 +30,6 @@ import {
   X,
   MessageSquare,
   Star,
-  Key,
   FileText,
   UploadCloud,
   Copy,
@@ -101,7 +100,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToWebsite 
   const [newExp, setNewExp] = useState("Beginner");
   const [actionNotice, setActionNotice] = useState<string | null>(null);
 
-  // Supabase Auth Sync Hub State
+  // Supabase Sync Modal State
   const [sqlModalOpen, setSqlModalOpen] = useState(false);
   const [batchImportModalOpen, setBatchImportModalOpen] = useState(false);
   const [batchInputText, setBatchInputText] = useState("");
@@ -236,6 +235,25 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToWebsite 
     }
   };
 
+  // Neutralize spreadsheet formula triggers and escape double quotes before CSV export
+  const sanitizeCsvCell = (val: unknown): string => {
+    const str = val === null || val === undefined ? "" : String(val);
+    const safe = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+    return `"${safe.replace(/"/g, '""')}"`;
+  };
+
+  const downloadCsvBlob = (csvContent: string, filename: string) => {
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.setAttribute("download", filename);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
   // Export Learner Activity to CSV
   const handleExportLearnerActivityCSV = () => {
     const pathwayInfo = COURSE_LESSONS_INFO[selectedPathway] || { title: selectedPathway, totalLessons: 19 };
@@ -251,27 +269,22 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToWebsite 
       "Last Active At"
     ];
     const rows = filteredLearnerActivity.map((item) => [
-      `"${item.name.replace(/"/g, '""')}"`,
-      `"${item.email.replace(/"/g, '""')}"`,
-      `"${pathwayInfo.title}"`,
+      sanitizeCsvCell(item.name),
+      sanitizeCsvCell(item.email),
+      sanitizeCsvCell(pathwayInfo.title),
       item.completedCount,
       item.totalLessons,
       `${item.progressPercent}%`,
-      `"${item.status}"`,
-      item.startedAt ? `"${item.startedAt}"` : '"—"',
-      item.lastActiveAt ? `"${item.lastActiveAt}"` : '"—"',
+      sanitizeCsvCell(item.status),
+      item.startedAt ? sanitizeCsvCell(item.startedAt) : '"—"',
+      item.lastActiveAt ? sanitizeCsvCell(item.lastActiveAt) : '"—"',
     ]);
 
     const csvContent = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
-    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.setAttribute("download", `skill2bills_${selectedPathway}_learner_activity_${new Date().toISOString().split("T")[0]}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    downloadCsvBlob(
+      csvContent,
+      `skill2bills_${selectedPathway}_learner_activity_${new Date().toISOString().split("T")[0]}.csv`
+    );
     triggerNotice(`Exported ${filteredLearnerActivity.length} learner records to CSV`);
   };
 
@@ -399,22 +412,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToWebsite 
     }
     const headers = ["Email", "Track", "Goal", "Time Commitment (hrs/wk)", "Experience Level", "Date Signed Up"];
     const rows = profiles.map((p) => [
-      `"${p.email}"`,
-      `"${p.track || ""}"`,
-      `"${p.goal || ""}"`,
-      `"${p.time_commitment || ""}"`,
-      `"${p.experience_level || ""}"`,
-      `"${p.created_at ? new Date(p.created_at).toLocaleString() : ""}"`,
+      sanitizeCsvCell(p.email),
+      sanitizeCsvCell(p.track || ""),
+      sanitizeCsvCell(p.goal || ""),
+      sanitizeCsvCell(p.time_commitment || ""),
+      sanitizeCsvCell(p.experience_level || ""),
+      sanitizeCsvCell(p.created_at ? new Date(p.created_at).toLocaleString() : ""),
     ]);
 
-    const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `skill2bills-pilot-leads-${new Date().toISOString().split("T")[0]}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    const csvContent = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
+    downloadCsvBlob(
+      csvContent,
+      `skill2bills-pilot-leads-${new Date().toISOString().split("T")[0]}.csv`
+    );
     triggerNotice(`Exported ${profiles.length} leads to CSV`);
   };
 
@@ -424,35 +434,38 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToWebsite 
     setTimeout(() => setCopiedEmail(null), 2000);
   };
 
-  // Add a manual lead directly
-  const handleAddManualLead = (e: React.FormEvent) => {
+  // Add a manual lead directly to verified admin database roster
+  const handleAddManualLead = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newEmail || !newEmail.includes("@")) {
+    const cleanEmail = newEmail.trim().toLowerCase();
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
       triggerNotice("Please enter a valid email address");
       return;
     }
 
-    const newLead: SupabaseProfile = {
-      id: "manual-" + Math.random().toString(36).substring(2, 9),
-      email: newEmail.trim().toLowerCase(),
-      track: newTrack,
-      goal: newGoal,
-      time_commitment: newTime,
-      experience_level: newExp,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    };
-
     try {
-      const existing = JSON.parse(localStorage.getItem("skill2bill_creator_leads") || "[]");
-      const updated = [newLead, ...existing.filter((item: SupabaseProfile) => item.email !== newLead.email)];
-      localStorage.setItem("skill2bill_creator_leads", JSON.stringify(updated));
-      setProfiles(updated);
-      setNewEmail("");
-      setShowAddLeadModal(false);
-      triggerNotice(`Added creator ${newLead.email} to pilot roster`);
-    } catch {
-      triggerNotice("Could not save to local storage");
+      const imported = await batchImportEmails(cleanEmail, newTrack);
+      if (imported.length > 0) {
+        if (isSupabaseConfigured && supabase) {
+          await supabase
+            .from("profiles")
+            .update({
+              goal: newGoal,
+              time_commitment: newTime,
+              experience_level: newExp,
+              updated_at: new Date().toISOString(),
+            })
+            .eq("email", cleanEmail);
+        }
+        setNewEmail("");
+        setShowAddLeadModal(false);
+        await fetchProfiles(false);
+        triggerNotice(`Added creator ${cleanEmail} to pilot roster`);
+      } else {
+        triggerNotice("Could not register email.");
+      }
+    } catch (err: any) {
+      triggerNotice(err?.message || "Admin permission required to add leads");
     }
   };
 
@@ -483,14 +496,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToWebsite 
     setTimeout(() => setCopiedSql(false), 3000);
   };
 
-
-  // Clear all local leads
+  // Clear any legacy local roster caches safely (does not touch live Supabase records)
   const handleClearLocalRoster = () => {
-    if (window.confirm("Are you sure you want to clear all locally cached signups?")) {
+    try {
       localStorage.removeItem("skill2bill_creator_leads");
       localStorage.removeItem("skill2bill_creator_profile");
-      setProfiles([]);
-      triggerNotice("Local roster cleared");
+      localStorage.removeItem("skill2bills_registered_emails");
+      localStorage.removeItem("skill2bills_all_learner_progress");
+      triggerNotice("Cleared legacy browser cache. Live Supabase records unchanged.");
+      fetchProfiles(false);
+    } catch {
+      // ignore
     }
   };
 
@@ -969,6 +985,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToWebsite 
           </div>
         </div>
       )}
+
+
 
       {/* 2. 1-Click SQL Sync Script Modal */}
       {sqlModalOpen && (
@@ -1478,7 +1496,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToWebsite 
                       </span>
                     </div>
                     <p className="text-[11px] text-zinc-400 mt-0.5">
-                      Supabase stores registered emails in <code className="text-[#D4F636] font-mono">auth.users</code>. Use the 1-Click SQL Script to identify all 11 creators.
+                      Supabase stores registered emails in <code className="text-[#D4F636] font-mono">auth.users</code>. Use Direct Key Sync or the 1-Click SQL Script to identify all 11 creators.
                     </p>
                   </div>
                 </div>
@@ -1486,9 +1504,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToWebsite 
                   <button
                     type="button"
                     onClick={() => setSqlModalOpen(true)}
-                    className="bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-xs px-3.5 py-2 rounded-xl transition-all cursor-pointer"
+                    className="bg-[#D4F636] hover:bg-[#c2e42b] text-black font-extrabold text-xs px-3.5 py-2 rounded-xl transition-all cursor-pointer shadow-xs"
                   >
-                    1-Click SQL
+                    1-Click SQL Script
                   </button>
                   <button
                     type="button"
@@ -1704,16 +1722,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToWebsite 
                         Identify &amp; Sync All 11 Supabase Registered Learners
                       </h3>
                       <p className="text-xs text-zinc-400 leading-relaxed">
-                        Supabase Auth stores registered user accounts in the internal <code className="text-[#D4F636] font-mono font-semibold">auth.users</code> system. Use the SQL script or email import to populate your pilot roster with all 11 registered creator accounts.
+                        Supabase Auth stores registered user accounts in the internal <code className="text-[#D4F636] font-mono font-semibold">auth.users</code> system. Use one of our 3 instant sync methods to populate your pilot roster with all 11 registered creator accounts.
                       </p>
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2 shrink-0">
-
                       <button
                         type="button"
                         onClick={() => setSqlModalOpen(true)}
-                        className="bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-xs px-3.5 py-2.5 rounded-xl flex items-center gap-1.5 transition-all cursor-pointer"
+                        className="bg-[#D4F636] hover:bg-[#c2e42b] text-black font-extrabold text-xs px-3.5 py-2.5 rounded-xl flex items-center gap-1.5 transition-all cursor-pointer shadow-md"
                       >
                         <FileText className="w-3.5 h-3.5" />
                         <span>1-Click SQL Script</span>
@@ -1725,7 +1742,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToWebsite 
                         className="bg-white/10 hover:bg-white/20 border border-white/20 text-white font-bold text-xs px-3.5 py-2.5 rounded-xl flex items-center gap-1.5 transition-all cursor-pointer"
                       >
                         <UploadCloud className="w-3.5 h-3.5" />
-                        <span>Paste 11 Emails</span>
+                        <span>Paste Emails</span>
                       </button>
                     </div>
                   </div>
@@ -1758,16 +1775,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToWebsite 
                             <Mail className="w-8 h-8 mx-auto mb-2 text-slate-400" />
                             <p className="font-semibold text-slate-700">No leads recorded yet</p>
                             <p className="text-slate-500 text-[11px] mt-1">
-                              Click "Service Key Sync", "1-Click SQL Script", or "Paste 11 Emails" above to populate the roster.
+                              Click "1-Click SQL Script" or "Paste Emails" above to populate the roster.
                             </p>
                           </td>
                         </tr>
                       ) : (
                         filteredProfiles.map((lead) => {
-                          const isAdmin =
-                            ["christianaboagye06@gmail.com", "christianaaboagye06@gmail.com"].includes(
-                              lead.email.toLowerCase().trim()
-                            ) || lead.role === "admin";
+                          const isAdmin = lead.role === "admin";
 
                           const dateString = lead.created_at
                             ? new Date(lead.created_at).toLocaleString("en-US", {
@@ -1996,23 +2010,20 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToWebsite 
                         }
                         const headers = ["Email", "Track", "Rating", "Pacing", "Difficulty", "Comments", "Metadata", "Date"];
                         const rows = feedbacks.map((fb) => [
-                          `"${fb.user_email}"`,
-                          `"${fb.track_title || fb.track_slug || ""}"`,
-                          `"${fb.rating}/5"`,
-                          `"${fb.pacing || ""}"`,
-                          `"${fb.priority || ""}"`,
-                          `"${(fb.comments || "").replace(/"/g, '""')}"`,
-                          `"${JSON.stringify(fb.metadata || {}).replace(/"/g, '""')}"`,
-                          `"${new Date(fb.created_at).toLocaleString()}"`,
+                          sanitizeCsvCell(fb.user_email),
+                          sanitizeCsvCell(fb.track_title || fb.track_slug || ""),
+                          sanitizeCsvCell(`${fb.rating}/5`),
+                          sanitizeCsvCell(fb.pacing || ""),
+                          sanitizeCsvCell(fb.priority || ""),
+                          sanitizeCsvCell(fb.comments || ""),
+                          sanitizeCsvCell(JSON.stringify(fb.metadata || {})),
+                          sanitizeCsvCell(new Date(fb.created_at).toLocaleString()),
                         ]);
-                        const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
-                        const encodedUri = encodeURI(csvContent);
-                        const link = document.createElement("a");
-                        link.setAttribute("href", encodedUri);
-                        link.setAttribute("download", `skill2bills-learner-feedback-${new Date().toISOString().split("T")[0]}.csv`);
-                        document.body.appendChild(link);
-                        link.click();
-                        document.body.removeChild(link);
+                        const csvContent = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
+                        downloadCsvBlob(
+                          csvContent,
+                          `skill2bills-learner-feedback-${new Date().toISOString().split("T")[0]}.csv`
+                        );
                         triggerNotice(`Exported ${feedbacks.length} feedback responses to CSV`);
                       }}
                       className="bg-white border border-slate-200 hover:bg-slate-100 text-slate-900 text-xs font-bold px-3.5 py-2 rounded-xl flex items-center gap-1.5 transition-all cursor-pointer shadow-xs"
@@ -2271,8 +2282,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToWebsite 
                               } else if (!/^https?:\/\//i.test(testTarget)) {
                                 testTarget = `https://${testTarget.replace(/^\/+/, "")}`;
                               }
+                              let validatedUrl: URL;
                               try {
-                                const res = await fetch(`${testTarget}/auth/v1/health`);
+                                validatedUrl = new URL(testTarget);
+                                if (validatedUrl.protocol !== "https:") {
+                                  throw new Error("Only HTTPS Supabase endpoints are allowed.");
+                                }
+                              } catch (urlErr: any) {
+                                setTestStatus("error");
+                                setTestMessage(urlErr?.message || "Invalid Supabase HTTPS URL.");
+                                return;
+                              }
+                              try {
+                                const res = await fetch(`${validatedUrl.origin}/auth/v1/health`);
                                 if (res.ok || res.status < 500) {
                                   setTestStatus("success");
                                   setTestMessage("Domain is live! Supabase Auth service responded successfully.");

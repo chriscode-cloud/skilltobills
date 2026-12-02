@@ -12,7 +12,9 @@ interface OnboardingPageProps {
 
 export const OnboardingPage: React.FC<OnboardingPageProps> = ({ currentUser }) => {
   const navigate = useNavigate();
-  usePageMeta("Creator Onboarding", "Select your focus track, weekly commitment, and creator goals.");
+  usePageMeta("Creator Onboarding", "Select your focus track, weekly commitment, and creator goals.", {
+    noIndex: true,
+  });
 
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [selectedTrack, setSelectedTrack] = useState<string>("ai-virtual-influencers");
@@ -179,9 +181,9 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({ currentUser }) =
         {step === 1 && (
           <div className="space-y-6 animate-fade-in">
             <div>
-              <h2 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight">
+              <h1 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight">
                 Which skill track do you want to build first?
-              </h2>
+              </h1>
               <p className="text-xs sm:text-sm text-zinc-400 mt-1">
                 You will have access to all tracks, but this prioritizes your primary curriculum.
               </p>
@@ -232,9 +234,9 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({ currentUser }) =
         {step === 2 && (
           <div className="space-y-6 animate-fade-in">
             <div>
-              <h2 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight">
+              <h1 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight">
                 What is your primary objective?
-              </h2>
+              </h1>
               <p className="text-xs sm:text-sm text-zinc-400 mt-1">
                 This shapes the project briefs and action checklists recommended to you.
               </p>
@@ -288,9 +290,9 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({ currentUser }) =
         {step === 3 && (
           <div className="space-y-6 animate-fade-in">
             <div>
-              <h2 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight">
+              <h1 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight">
                 Your schedule &amp; background
-              </h2>
+              </h1>
               <p className="text-xs sm:text-sm text-zinc-400 mt-1">
                 Helps us set a sustainable learning pacing.
               </p>
@@ -375,9 +377,9 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({ currentUser }) =
               <span className="inline-block px-3 py-1 rounded-full bg-[#D4F636]/10 text-[#D4F636] font-mono text-[11px] font-bold mb-3 border border-[#D4F636]/30">
                 Tailored Recommendation
               </span>
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+              <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
                 You are ready to begin
-              </h2>
+              </h1>
               <p className="text-xs sm:text-sm text-zinc-400 mt-1">
                 Based on your preference for {selectedTime.toLowerCase()} and {selectedExperience.toLowerCase()} pacing:
               </p>

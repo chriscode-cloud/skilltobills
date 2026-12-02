@@ -66,7 +66,7 @@ function normalizeSupabaseKey(rawKey: string | undefined): string {
 }
 
 const getRawUrl = (): string => {
-  if (typeof window !== "undefined") {
+  if (typeof window !== "undefined" && import.meta.env.DEV) {
     try {
       const stored = localStorage.getItem("skill2bills_supabase_url");
       if (stored && !isPlaceholder(stored)) return stored;
@@ -74,13 +74,13 @@ const getRawUrl = (): string => {
       // Ignore
     }
   }
-  const envUrl = import.meta.env.VITE_SUPABASE_URL;
+  const envUrl = typeof import.meta !== "undefined" && import.meta.env ? import.meta.env.VITE_SUPABASE_URL : undefined;
   if (envUrl && !isPlaceholder(envUrl)) return envUrl;
   return DEFAULT_PROJECT_URL;
 };
 
 const getRawKey = (): string => {
-  if (typeof window !== "undefined") {
+  if (typeof window !== "undefined" && import.meta.env.DEV) {
     try {
       const stored = localStorage.getItem("skill2bills_supabase_key");
       if (stored && !isPlaceholder(stored)) return stored;
@@ -88,10 +88,20 @@ const getRawKey = (): string => {
       // Ignore
     }
   }
-  const envKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || import.meta.env.VITE_SUPABASE_ANON_KEY;
+  const env = typeof import.meta !== "undefined" ? import.meta.env : undefined;
+  const envKey = env?.VITE_SUPABASE_PUBLISHABLE_KEY || env?.VITE_SUPABASE_ANON_KEY;
   if (envKey && !isPlaceholder(envKey)) return envKey;
   return DEFAULT_PROJECT_KEY;
 };
+
+// Clean up any legacy service role key if previously stored in localStorage
+if (typeof window !== "undefined") {
+  try {
+    localStorage.removeItem("skill2bills_supabase_service_role_key");
+  } catch {
+    // Ignore
+  }
+}
 
 const rawUrl = getRawUrl();
 const rawKey = getRawKey();
@@ -104,7 +114,7 @@ export const isSupabaseConfigured = Boolean(
 );
 
 export function setCustomSupabaseCredentials(url: string, key: string) {
-  if (typeof window !== "undefined") {
+  if (typeof window !== "undefined" && import.meta.env.DEV) {
     if (!isPlaceholder(url)) {
       localStorage.setItem("skill2bills_supabase_url", url.trim());
     } else {
@@ -119,25 +129,11 @@ export function setCustomSupabaseCredentials(url: string, key: string) {
   }
 }
 
-// Remove credentials saved by older versions, without ever reading or reusing them.
-export function clearCustomServiceRoleKey() {
-  if (typeof window === "undefined") return;
-  for (const storageName of ["localStorage", "sessionStorage"] as const) {
-    try {
-      window[storageName].removeItem("skill2bills_supabase_service_role_key");
-    } catch {
-      // Storage may be unavailable in private or restricted browser contexts.
-    }
-  }
-}
-
-clearCustomServiceRoleKey();
-
 export function clearCustomSupabaseCredentials() {
   if (typeof window !== "undefined") {
     localStorage.removeItem("skill2bills_supabase_url");
     localStorage.removeItem("skill2bills_supabase_key");
-    clearCustomServiceRoleKey();
+    localStorage.removeItem("skill2bills_supabase_service_role_key");
     window.location.reload();
   }
 }
@@ -156,10 +152,3 @@ function initSupabaseClient(): SupabaseClient {
 
 export const supabase = initSupabaseClient();
 
-/**
- * Browser code must never hold service-role authority. Keep this compatibility
- * helper for existing callers so they use the regular session/RLS fallback.
- */
-export function getSupabaseAdminClient(): SupabaseClient | null {
-  return null;
-}

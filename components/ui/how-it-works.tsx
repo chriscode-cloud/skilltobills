@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { LazyMotion, domAnimation, m } from "motion/react";
+import { LazyMotion, domAnimation, m } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
 
 export type ColorTheme = "lime" | "lilac" | "peach" | "orange" | "blue" | "purple";

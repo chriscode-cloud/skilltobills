@@ -12,7 +12,9 @@ interface MyProgrammesPageProps {
 }
 
 export const MyProgrammesPage: React.FC<MyProgrammesPageProps> = ({ currentUser }) => {
-  usePageMeta("My Learning Programmes", "Your enrolled track, active modules, and lesson completion status.");
+  usePageMeta("My Learning Programmes", "Your enrolled track, active modules, and lesson completion status.", {
+    noIndex: true,
+  });
 
   const [completedLessonIds, setCompletedLessonIds] = useState<string[]>(() => {
     return getUserProgressCache().completedLessonIds;

@@ -26,7 +26,9 @@ export const SettingsPages: React.FC<SettingsPagesProps> = ({ currentUser }) => 
   const isAccount = location.pathname.endsWith("/account");
   const isNotifications = location.pathname.endsWith("/notifications");
 
-  usePageMeta("Student Settings", "Manage your profile, account preferences, and notification settings.");
+  usePageMeta("Student Settings", "Manage your profile, account preferences, and notification settings.", {
+    noIndex: true,
+  });
 
   // Profile Form State
   const [name, setName] = useState(currentUser.name || "");
@@ -51,6 +53,17 @@ export const SettingsPages: React.FC<SettingsPagesProps> = ({ currentUser }) => 
   const [savingNotifications, setSavingNotifications] = useState(false);
   const [notificationSuccess, setNotificationSuccess] = useState(false);
 
+  const isSafeHttpUrl = (value: string): boolean => {
+    const trimmed = value.trim();
+    if (!trimmed) return true;
+    try {
+      const parsed = new URL(trimmed);
+      return parsed.protocol === "https:" || parsed.protocol === "http:";
+    } catch {
+      return false;
+    }
+  };
+
   // Save Profile
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -66,6 +79,19 @@ export const SettingsPages: React.FC<SettingsPagesProps> = ({ currentUser }) => 
       }
     }
 
+    if (!isSafeHttpUrl(avatarUrl)) {
+      setProfileError("Avatar Image URL must be a valid https:// or http:// URL.");
+      return;
+    }
+    if ((links.youtube && !isSafeHttpUrl(links.youtube)) || (links.twitter && !isSafeHttpUrl(links.twitter))) {
+      setProfileError("Creator links must be valid https:// or http:// URLs.");
+      return;
+    }
+
+    const sanitizedLinks: Record<string, string> = {};
+    if (links.youtube?.trim()) sanitizedLinks.youtube = links.youtube.trim();
+    if (links.twitter?.trim()) sanitizedLinks.twitter = links.twitter.trim();
+
     setSavingProfile(true);
 
     try {
@@ -75,7 +101,7 @@ export const SettingsPages: React.FC<SettingsPagesProps> = ({ currentUser }) => 
         username: username.trim() ? username.trim().toLowerCase() : undefined,
         bio: bio.trim(),
         avatar: avatarUrl.trim(),
-        links,
+        links: sanitizedLinks,
       };
 
       setStoredUser(updatedUser);
@@ -88,7 +114,7 @@ export const SettingsPages: React.FC<SettingsPagesProps> = ({ currentUser }) => 
             username: username.trim() ? username.trim().toLowerCase() : null,
             bio: bio.trim(),
             avatar_url: avatarUrl.trim(),
-            links,
+            links: sanitizedLinks,
           })
           .eq("id", currentUser.id);
 

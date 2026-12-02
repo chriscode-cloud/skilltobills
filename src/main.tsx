@@ -1,4 +1,4 @@
-import React, { Component, ErrorInfo, ReactNode } from 'react';
+import React, { ErrorInfo, ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
@@ -36,18 +36,30 @@ class ErrorBoundary extends React.Component<Props, State> {
             </div>
             <h1 className="text-xl font-extrabold text-white">Something went wrong</h1>
             <p className="text-xs text-zinc-400">
-              An unexpected display issue occurred. Click below to reload the app stage.
+              An unexpected display issue occurred. You can return home or reload this page.
             </p>
-            <button
-              type="button"
-              onClick={() => {
-                this.setState({ hasError: false });
-                window.location.assign("/dashboard");
-              }}
-              className="w-full py-3 px-4 rounded-xl bg-[#D4F636] text-black font-extrabold text-xs uppercase tracking-wider cursor-pointer hover:bg-[#c2e42b] transition-all"
-            >
-              Return to Dashboard
-            </button>
+            <div className="flex flex-col sm:flex-row gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  this.setState({ hasError: false });
+                  window.location.assign("/");
+                }}
+                className="flex-1 py-3 px-4 rounded-xl bg-[#D4F636] text-black font-extrabold text-xs uppercase tracking-wider cursor-pointer hover:bg-[#c2e42b] transition-all"
+              >
+                Return to Home
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  this.setState({ hasError: false });
+                  window.location.reload();
+                }}
+                className="py-3 px-4 rounded-xl bg-zinc-800 text-white font-bold text-xs uppercase tracking-wider cursor-pointer hover:bg-zinc-700 transition-all"
+              >
+                Reload
+              </button>
+            </div>
           </div>
         </div>
       );

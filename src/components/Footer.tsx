@@ -1,4 +1,5 @@
 import React from "react";
+import { Link } from "react-router-dom";
 import { BrandLogo } from "./BrandLogo";
 
 interface FooterProps {
@@ -6,7 +7,7 @@ interface FooterProps {
   onBlogClick?: () => void;
 }
 
-export const Footer: React.FC<FooterProps> = ({ onSelectTrackById, onBlogClick }) => {
+export const Footer: React.FC<FooterProps> = ({ onBlogClick }) => {
   return (
     <footer
       id="footer"
@@ -19,15 +20,15 @@ export const Footer: React.FC<FooterProps> = ({ onSelectTrackById, onBlogClick }
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-8 lg:gap-10 mb-16">
           {/* Logo & Tagline Column */}
           <div className="col-span-2 space-y-4">
-            <a
-              href="#"
+            <Link
+              to="/"
               className="flex items-center gap-3 group text-left"
             >
               <BrandLogo className="w-9 h-9 sm:w-10 sm:h-10" />
               <span className="text-xl sm:text-2xl font-extrabold tracking-tight text-white">
                 Skill<span className="text-[#D4F636]">2</span>Bills
               </span>
-            </a>
+            </Link>
             <p className="text-slate-400 text-xs sm:text-sm leading-relaxed max-w-sm">
               Practical education for the 2026 creator economy. Learn what actually pays.
             </p>
@@ -40,9 +41,9 @@ export const Footer: React.FC<FooterProps> = ({ onSelectTrackById, onBlogClick }
             </h4>
             <ul className="space-y-2.5 text-xs sm:text-sm text-slate-300">
               <li>
-                <a href="/support" className="hover:text-[#D4F636] transition-colors">
+                <Link to="/support" className="hover:text-[#D4F636] transition-colors">
                   Student Support &amp; FAQ
-                </a>
+                </Link>
               </li>
               {import.meta.env.VITE_DISCORD_INVITE_URL && (
                 <li>
@@ -66,18 +67,24 @@ export const Footer: React.FC<FooterProps> = ({ onSelectTrackById, onBlogClick }
             </h4>
             <ul className="space-y-2.5 text-xs sm:text-sm text-slate-300">
               <li>
-                <button
-                  type="button"
-                  onClick={onBlogClick}
-                  className="hover:text-[#D4F636] transition-colors cursor-pointer text-left font-normal"
-                >
-                  The Latest (Blog)
-                </button>
+                {onBlogClick ? (
+                  <button
+                    type="button"
+                    onClick={onBlogClick}
+                    className="hover:text-[#D4F636] transition-colors cursor-pointer text-left font-normal"
+                  >
+                    The Latest (Blog)
+                  </button>
+                ) : (
+                  <Link to="/blog" className="hover:text-[#D4F636] transition-colors">
+                    The Latest (Blog)
+                  </Link>
+                )}
               </li>
               <li>
-                <a href="/support" className="hover:text-[#D4F636] transition-colors">
+                <Link to="/support" className="hover:text-[#D4F636] transition-colors">
                   Frequently Asked Questions
-                </a>
+                </Link>
               </li>
             </ul>
           </div>
@@ -89,24 +96,24 @@ export const Footer: React.FC<FooterProps> = ({ onSelectTrackById, onBlogClick }
             </h4>
             <ul className="space-y-2.5 text-xs sm:text-sm text-slate-300">
               <li>
-                <a href="/terms" className="hover:text-[#D4F636] transition-colors">
+                <Link to="/terms" className="hover:text-[#D4F636] transition-colors">
                   Terms of Service
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="/privacy" className="hover:text-[#D4F636] transition-colors">
+                <Link to="/privacy" className="hover:text-[#D4F636] transition-colors">
                   Privacy Policy
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="/support" className="hover:text-[#D4F636] transition-colors">
+                <Link to="/support" className="hover:text-[#D4F636] transition-colors">
                   Student Support
-                </a>
+                </Link>
               </li>
               <li>
-                <a href="/earnings-disclaimer" className="hover:text-[#D4F636] transition-colors">
+                <Link to="/earnings-disclaimer" className="hover:text-[#D4F636] transition-colors">
                   Earnings &amp; Outcomes Disclaimer
-                </a>
+                </Link>
               </li>
             </ul>
           </div>

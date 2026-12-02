@@ -1,4 +1,3 @@
-import { clearCustomServiceRoleKey } from "./superbase/client";
 import { supabase, isSupabaseConfigured, Profile } from "./supabase";
 
 export interface AuthUser {
@@ -27,11 +26,11 @@ export const ADMIN_EMAILS = [
 export const AUTH_STORAGE_KEY = "skill2bills_auth_user_v2";
 
 /**
- * Retrieve cached user from localStorage
+ * Retrieve cached user from localStorage (never auto-elevates privileges)
  */
 export function getStoredUser(): AuthUser | null {
+  if (typeof window === "undefined") return null;
   try {
-    // Try v2 key first, fallback to v1 key for migration
     let raw = localStorage.getItem(AUTH_STORAGE_KEY);
     if (!raw) {
       raw = localStorage.getItem("skill2bills_auth_user_v1");
@@ -42,21 +41,14 @@ export function getStoredUser(): AuthUser | null {
     if (!raw) return null;
 
     const parsed = JSON.parse(raw);
-    if (!parsed || typeof parsed !== "object" || !parsed.email) return null;
+    if (!parsed || typeof parsed !== "object" || !parsed.email || !parsed.id) return null;
 
-    const emailLower = (parsed.email || "").toLowerCase().trim();
+    const normalizedRole: "student" | "instructor" | "admin" =
+      parsed.role === "admin" ? "admin" : parsed.role === "instructor" ? "instructor" : "student";
 
-    // Auto-grant admin role, onboarding, and guarantee primary track for designated admin emails
-    if (ADMIN_EMAILS.includes(emailLower) || parsed.role === "admin") {
-      parsed.role = "admin";
-      parsed.onboardingCompleted = true;
-      if (!parsed.track || parsed.track === "content-clipping" || parsed.track === "content-creation" || parsed.track === "none") {
-        parsed.track = "ai-virtual-influencers";
-      }
-    }
+    parsed.role = normalizedRole;
 
-    // Cache normalization:
-    // If track is missing or contains legacy clipping default, prioritize primary programme "ai-virtual-influencers"
+    // Normalize legacy track names to current primary programme
     if (!parsed.track || parsed.track === "none" || parsed.track === "content-creation" || parsed.track === "content-clipping") {
       parsed.track = "ai-virtual-influencers";
     }
@@ -72,38 +64,45 @@ export function getStoredUser(): AuthUser | null {
  */
 export function setStoredUser(user: AuthUser): void {
   try {
-    const emailLower = (user?.email || "").toLowerCase().trim();
-    if (user && emailLower && (ADMIN_EMAILS.includes(emailLower) || user.role === "admin")) {
-      user.role = "admin";
-      user.onboardingCompleted = true;
-      if (!user.track || user.track === "content-clipping" || user.track === "content-creation" || user.track === "none") {
-        user.track = "ai-virtual-influencers";
-      }
-    }
+    const normalizedUser: AuthUser = {
+      ...user,
+      role: user.role === "admin" ? "admin" : user.role === "instructor" ? "instructor" : "student",
+      track:
+        !user.track || user.track === "none" || user.track === "content-creation" || user.track === "content-clipping"
+          ? "ai-virtual-influencers"
+          : user.track,
+    };
 
-    // Ensure valid track - default to primary programme
-    if (!user.track || user.track === "none" || user.track === "content-creation" || user.track === "content-clipping") {
-      user.track = "ai-virtual-influencers";
-    }
+    localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(normalizedUser));
+    window.dispatchEvent(new CustomEvent("skill2bills_auth_changed", { detail: normalizedUser }));
 
-    localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(user));
-    window.dispatchEvent(new CustomEvent("skill2bills_auth_changed", { detail: user }));
-    
-    // Save or update profile directly in database (no Supabase Auth dependency)
-    saveUserProfileToDatabase(user).catch(() => {});
+    // Sync non-role profile metadata for the verified user
+    saveUserProfileToDatabase(normalizedUser).catch(() => {});
   } catch {
     // ignore
   }
 }
 
 /**
- * Clear cached user state (log out)
+ * Clear cached user state and progress caches (log out)
  */
 export function clearStoredUser(): void {
-  clearCustomServiceRoleKey();
   try {
     localStorage.removeItem(AUTH_STORAGE_KEY);
+    localStorage.removeItem("skill2bills_auth_user_v1");
     localStorage.removeItem("skill2bills_lms_progress_v2");
+    localStorage.removeItem("skill2bill_creator_leads");
+    localStorage.removeItem("skill2bill_creator_profile");
+    localStorage.removeItem("skill2bills_registered_emails");
+    localStorage.removeItem("skill2bills_all_learner_progress");
+
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const key = localStorage.key(i);
+      if (key && key.startsWith("skill2bills_user_progress_")) {
+        localStorage.removeItem(key);
+      }
+    }
+
     sessionStorage.removeItem("skill2bills_redirect");
     window.dispatchEvent(new CustomEvent("skill2bills_auth_changed", { detail: null }));
     window.dispatchEvent(
@@ -117,82 +116,99 @@ export function clearStoredUser(): void {
 }
 
 /**
- * Persists profile to database table directly
+ * Persists non-privileged profile metadata for the currently authenticated user.
+ * Role assignment is enforced strictly server-side in PostgreSQL triggers and RLS.
  */
 export async function saveUserProfileToDatabase(user: AuthUser): Promise<void> {
-  if (isSupabaseConfigured && supabase) {
-    try {
-      await supabase.from("profiles").upsert(
-        {
-          id: user.id,
-          email: user.email.toLowerCase().trim(),
-          name: user.name || user.email.split("@")[0],
-          role: user.role || "student",
-          onboarding_completed: Boolean(user.onboardingCompleted),
-          track: user.track || "ai-virtual-influencers",
-          goal: user.goal,
-          time_commitment: user.timeCommitment,
-          experience_level: user.experienceLevel,
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: "id" }
-      );
-    } catch (err) {
-      console.warn("Could not save profile directly to DB table:", err);
+  if (!isSupabaseConfigured || !supabase) return;
+
+  try {
+    const { data: authData } = await supabase.auth.getUser();
+    const verifiedUser = authData?.user;
+    if (!verifiedUser || verifiedUser.id !== user.id) {
+      return;
     }
+
+    await supabase.from("profiles").upsert(
+      {
+        id: verifiedUser.id,
+        email: (verifiedUser.email || user.email).toLowerCase().trim(),
+        name: user.name || (verifiedUser.email || user.email).split("@")[0],
+        onboarding_completed: Boolean(user.onboardingCompleted),
+        track: user.track || "ai-virtual-influencers",
+        goal: user.goal,
+        time_commitment: user.timeCommitment,
+        experience_level: user.experienceLevel,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: "id" }
+    );
+  } catch (err) {
+    console.warn("Could not save profile directly to DB table:", err);
   }
 }
 
 /**
- * Validates active session synchronously or from local DB state
+ * Validates active session against Supabase Auth and fetches authoritative DB role
  */
 export async function getLiveSession(): Promise<AuthUser | null> {
-  const current = getStoredUser();
-  if (current) {
-    if (ADMIN_EMAILS.includes(current.email.toLowerCase().trim())) {
-      current.role = "admin";
-      current.onboardingCompleted = true;
-    }
-    return current;
+  if (!isSupabaseConfigured || !supabase) {
+    return null;
   }
-  return null;
-}
 
-/**
- * Check if active user is an admin
- */
-export function isUserAdmin(user: AuthUser | null): boolean {
-  if (!user) return false;
-  const email = (user.email || "").toLowerCase().trim();
-  if (ADMIN_EMAILS.includes(email)) return true;
-  return user.role === "admin";
-}
-
-/**
- * Quick synchronous check against cached state
- */
-export function isAuthenticated(): boolean {
-  return Boolean(getStoredUser());
-}
-
-/**
- * Helper to decode Google JWT ID Token payload (client-side)
- */
-export function parseJwt(token: string): any {
   try {
-    const base64Url = token.split(".")[1];
-    const base64 = base64Url.replace(/-/g, "+").replace(/_/g, "/");
-    const jsonPayload = decodeURIComponent(
-      window
-        .atob(base64)
-        .split("")
-        .map((c) => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2))
-        .join("")
-    );
-    return JSON.parse(jsonPayload);
+    const { data, error } = await supabase.auth.getUser();
+    const verifiedUser = data?.user;
+    if (error || !verifiedUser) {
+      clearStoredUser();
+      return null;
+    }
+
+    const { data: profile } = await supabase
+      .from("profiles")
+      .select("*")
+      .eq("id", verifiedUser.id)
+      .maybeSingle();
+
+    const userEmail = (verifiedUser.email || profile?.email || "").toLowerCase().trim();
+    const rawMeta = verifiedUser.user_metadata || {};
+    const dbRole: "student" | "instructor" | "admin" =
+      profile?.role === "admin" ? "admin" : profile?.role === "instructor" ? "instructor" : "student";
+
+    const liveUser: AuthUser = {
+      id: verifiedUser.id,
+      email: userEmail,
+      name: profile?.name || rawMeta.full_name || rawMeta.name || userEmail.split("@")[0] || "Creator",
+      role: dbRole,
+      onboardingCompleted: dbRole === "admin" ? true : Boolean(profile?.onboarding_completed),
+      track:
+        dbRole === "admin"
+          ? "ai-virtual-influencers"
+          : profile?.track && profile.track !== "none" && profile.track !== "content-creation" && profile.track !== "content-clipping"
+          ? profile.track
+          : "ai-virtual-influencers",
+      avatar: profile?.avatar_url || rawMeta.avatar_url || rawMeta.picture,
+      createdAt: verifiedUser.created_at || new Date().toISOString(),
+    };
+
+    return liveUser;
   } catch {
     return null;
   }
+}
+
+/**
+ * Check if active user has verified admin role
+ */
+export function isUserAdmin(user: AuthUser | null): boolean {
+  return Boolean(user && user.role === "admin");
+}
+
+/**
+ * Quick synchronous check against cached state (UI hints only; routes verify live sessions)
+ */
+export function isAuthenticated(): boolean {
+  return Boolean(getStoredUser());
 }
 
 export const EMAIL_RATE_LIMIT_KEY = "skill2bills_email_rate_limit_until";

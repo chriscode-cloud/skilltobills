@@ -1,4 +1,4 @@
-import { supabase, clearCustomServiceRoleKey } from "./client";
+import { supabase } from "./client";
 import { Profile } from "./supabase";
 
 export async function signUp(email: string, password: string) {
@@ -87,7 +87,6 @@ export async function verifyOtpCode(
 }
 
 export async function signOut() {
-  clearCustomServiceRoleKey();
   const { error } = await supabase.auth.signOut();
   if (error) throw error;
 }
@@ -114,9 +113,12 @@ export async function updateMyProfile(updates: Partial<Profile>): Promise<Profil
   } = await supabase.auth.getUser();
   if (!user) throw new Error("Not authenticated");
 
+  // Never allow client-supplied role modifications
+  const { role: _ignoredRole, id: _ignoredId, ...safeUpdates } = updates;
+
   const { data, error } = await supabase
     .from("profiles")
-    .update(updates)
+    .update(safeUpdates)
     .eq("id", user.id)
     .select()
     .single();

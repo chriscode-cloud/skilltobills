@@ -1,5 +1,5 @@
-import { supabase, isSupabaseConfigured, getSupabaseAdminClient } from "./client";
-import { getAllProfiles, Profile } from "./supabase";
+import { supabase, isSupabaseConfigured } from "./client";
+import { getAllProfiles, verifyCallerIsAdmin, Profile } from "./supabase";
 
 export type Course = {
   id: string;
@@ -266,17 +266,10 @@ export async function recordLessonOpen(
             updatePayload.started_at = now;
           }
 
-          const { error: updateErr } = await supabase
+          await supabase
             .from("user_progress")
             .update(updatePayload)
             .eq("id", existingRow.id);
-
-          if (updateErr) {
-            const adminClient = getSupabaseAdminClient();
-            if (adminClient) {
-              await adminClient.from("user_progress").update(updatePayload).eq("id", existingRow.id);
-            }
-          }
         } else {
           // First time opening this lesson: insert with started_at and is_completed = false
           const insertPayload: any = {
@@ -288,20 +281,13 @@ export async function recordLessonOpen(
             course_slug: courseSlug,
           };
 
-          let { error: insertErr } = await supabase
+          const { error: insertErr } = await supabase
             .from("user_progress")
             .insert(insertPayload);
 
           if (insertErr && (insertErr as any)?.message?.includes("course_slug")) {
             const { course_slug: _, ...leanPayload } = insertPayload;
-            insertErr = (await supabase.from("user_progress").insert(leanPayload)).error;
-          }
-
-          if (insertErr) {
-            const adminClient = getSupabaseAdminClient();
-            if (adminClient) {
-              await adminClient.from("user_progress").insert(insertPayload);
-            }
+            await supabase.from("user_progress").insert(leanPayload);
           }
         }
       }
@@ -436,22 +422,13 @@ export async function recordLessonComplete(
           course_slug: courseSlug,
         };
 
-        let { error } = await supabase
+        const { error } = await supabase
           .from("user_progress")
           .upsert(upsertPayload, { onConflict: "user_id,lesson_id" });
 
         if (error && (error as any)?.message?.includes("course_slug")) {
           const { course_slug: _, ...leanPayload } = upsertPayload;
-          error = (await supabase.from("user_progress").upsert(leanPayload, { onConflict: "user_id,lesson_id" })).error;
-        }
-
-        if (error) {
-          const adminClient = getSupabaseAdminClient();
-          if (adminClient) {
-            await adminClient
-              .from("user_progress")
-              .upsert(upsertPayload, { onConflict: "user_id,lesson_id" });
-          }
+          await supabase.from("user_progress").upsert(leanPayload, { onConflict: "user_id,lesson_id" });
         }
       }
     } catch (err) {
@@ -554,22 +531,11 @@ export async function recordLessonIncomplete(
       }
 
       if (targetUserId && UUID_REGEX.test(targetUserId)) {
-        const { error } = await supabase
+        await supabase
           .from("user_progress")
           .update({ is_completed: false, completed_at: null, last_active_at: now })
           .eq("user_id", targetUserId)
           .eq("lesson_id", lessonId);
-
-        if (error) {
-          const adminClient = getSupabaseAdminClient();
-          if (adminClient) {
-            await adminClient
-              .from("user_progress")
-              .update({ is_completed: false, completed_at: null, last_active_at: now })
-              .eq("user_id", targetUserId)
-              .eq("lesson_id", lessonId);
-          }
-        }
       }
     } catch {}
   }
@@ -640,13 +606,26 @@ export async function getCourseProgressPercent(course: CourseWithModules): Promi
 export async function getAllLearnerActivity(
   targetCourseSlug: string = "ai-virtual-influencers"
 ): Promise<{ metrics: LearnerActivityMetrics; learners: LearnerProgressItem[]; items: LearnerProgressItem[] }> {
+  const emptyMetrics: LearnerActivityMetrics = {
+    enrolledLearners: 0,
+    startedLearning: 0,
+    notStarted: 0,
+    inProgress: 0,
+    completed: 0,
+  };
+
+  const isAdmin = await verifyCallerIsAdmin();
+  if (!isAdmin) {
+    return { metrics: emptyMetrics, learners: [], items: [] };
+  }
+
   const normalizedSlug = targetCourseSlug === "all" ? "all" : (targetCourseSlug || "ai-virtual-influencers");
   const courseInfo = COURSE_LESSONS_INFO[normalizedSlug] || COURSE_LESSONS_INFO["ai-virtual-influencers"];
   const totalLessonsForPathway = normalizedSlug === "all"
     ? Object.values(COURSE_LESSONS_INFO).reduce((sum, c) => sum + c.totalLessons, 0)
     : courseInfo.totalLessons;
 
-  // 1. Fetch all registered learner profiles
+  // 1. Fetch all registered learner profiles (verified admin only)
   const profiles: Profile[] = await getAllProfiles();
 
   // 2. Fetch progress records from Supabase user_progress
@@ -654,7 +633,7 @@ export async function getAllLearnerActivity(
   const seenRecordKeys = new Set<string>();
 
   if (isSupabaseConfigured && supabase) {
-    // A. First try the safe RPC function (bypasses RLS issues for admin and includes email/name)
+    // A. Call admin-guarded RPC function
     try {
       const { data: rpcRows, error: rpcErr } = await supabase.rpc("get_all_learner_progress");
       if (!rpcErr && rpcRows && Array.isArray(rpcRows)) {
@@ -667,31 +646,10 @@ export async function getAllLearnerActivity(
         });
       }
     } catch {
-      // RPC not yet configured in Supabase, fallback to direct queries
+      // RPC not yet configured in Supabase, fallback to direct RLS-protected queries
     }
 
-    // B. Check if Service Role admin client is available
-    const adminClient = getSupabaseAdminClient();
-    if (adminClient) {
-      try {
-        const { data: adminRows, error } = await adminClient
-          .from("user_progress")
-          .select("*");
-        if (!error && adminRows) {
-          adminRows.forEach((r: any) => {
-            const key = `${r.user_id}-${r.lesson_id}`;
-            if (!seenRecordKeys.has(key)) {
-              seenRecordKeys.add(key);
-              progressRecords.push(r);
-            }
-          });
-        }
-      } catch (err) {
-        console.warn("Admin client user_progress query error:", err);
-      }
-    }
-
-    // C. Check standard client query (merge any records visible to active session)
+    // B. Check standard client query (admin RLS permits reading all user_progress rows)
     try {
       const { data: userRows, error } = await supabase
         .from("user_progress")
@@ -736,24 +694,10 @@ export async function getAllLearnerActivity(
       }
     });
 
-    // Also check current active session in localStorage & Supabase Auth
-    let currentSessionEmail = "christianaboagye06@gmail.com";
-    let currentSessionId = "christianaboagye06@gmail.com";
-    let currentSessionName = "Christian";
-
-    try {
-      const authUserRaw =
-        localStorage.getItem("skill2bills_auth_user_v2") ||
-        localStorage.getItem("skill2bills_auth_user_v1");
-      if (authUserRaw) {
-        const au = JSON.parse(authUserRaw);
-        if (au?.email) currentSessionEmail = au.email.toLowerCase().trim();
-        if (au?.id) currentSessionId = au.id;
-        if (au?.name) currentSessionName = au.name;
-      }
-    } catch {
-      // ignore
-    }
+    // Identify verified session user from Supabase Auth
+    let currentSessionEmail = "";
+    let currentSessionId = "";
+    let currentSessionName = "";
 
     if (isSupabaseConfigured && supabase) {
       try {

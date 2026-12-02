@@ -4,7 +4,9 @@ import { Home, AlertCircle } from "lucide-react";
 import { usePageMeta } from "../../hooks/usePageMeta";
 
 export const NotFoundPage: React.FC = () => {
-  usePageMeta("Page Not Found", "The requested page does not exist on Skill2Bills.");
+  usePageMeta("Page Not Found", "The requested page does not exist on Skill2Bills.", {
+    noIndex: true,
+  });
 
   return (
     <div className="min-h-[70vh] flex flex-col items-center justify-center text-center px-4 py-16">

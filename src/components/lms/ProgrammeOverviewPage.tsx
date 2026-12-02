@@ -17,7 +17,7 @@ export const ProgrammeOverviewPage: React.FC<ProgrammeOverviewPageProps> = ({ cu
   const navigate = useNavigate();
 
   const course = findCourseBySlugOrId(programme);
-  usePageMeta(course.title, course.description);
+  usePageMeta(course.title, course.description, { noIndex: true });
 
   const [completedLessonIds, setCompletedLessonIds] = useState<string[]>(() => {
     return getUserProgressCache().completedLessonIds;

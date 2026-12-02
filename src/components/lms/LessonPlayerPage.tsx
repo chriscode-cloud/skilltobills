@@ -90,7 +90,7 @@ export const LessonPlayerPage: React.FC<LessonPlayerPageProps> = ({ currentUser 
     }
   }, [trackCompletedCount, completedLessonIds.length, course.slug]);
 
-  usePageMeta(`${currentLesson.title} | ${course.title}`);
+  usePageMeta(`${currentLesson.title} | ${course.title}`, undefined, { noIndex: true });
 
 
 

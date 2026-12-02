@@ -36,10 +36,12 @@ import { SettingsPages } from "./components/settings/SettingsPages";
 import { AdminDashboard } from "./components/AdminDashboard";
 import { AdminGuard } from "./components/admin/AdminGuard";
 import { COURSE_TRACKS, CourseTrack, BLOG_ARTICLES } from "./data/contentData";
-import { getStoredUser, clearStoredUser, setStoredUser, AuthUser, ADMIN_EMAILS, isUserAdmin } from "./lib/auth";
+import { getStoredUser, clearStoredUser, setStoredUser, AuthUser, isUserAdmin } from "./lib/auth";
 import { syncUserProgress, initCrossDeviceProgressSync } from "./lib/progressSync";
 import { supabase, isSupabaseConfigured } from "./lib/supabase";
 import { usePageMeta } from "./hooks/usePageMeta";
+import { truncateMeta } from "./lib/seo";
+import { Loader2 } from "lucide-react";
 
 // Vercel platform SDK stripped in compliance with migration constraints
 const Analytics = () => null;
@@ -47,9 +49,18 @@ const Analytics = () => null;
 // --- Route Guard: Require Authenticated Student ---
 const RequireAuth: React.FC<{
   currentUser: AuthUser | null;
+  authChecked: boolean;
   children: React.ReactNode;
-}> = ({ currentUser, children }) => {
+}> = ({ currentUser, authChecked, children }) => {
   const location = useLocation();
+  if (!authChecked) {
+    return (
+      <div className="min-h-screen bg-black flex flex-col items-center justify-center text-white space-y-3">
+        <Loader2 className="w-7 h-7 animate-spin text-[#D4F636]" />
+        <p className="text-xs text-zinc-400 font-mono">Verifying session...</p>
+      </div>
+    );
+  }
   if (!currentUser) {
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
@@ -62,8 +73,17 @@ const RequireAuth: React.FC<{
 // --- Route Guard: Redirect Logged-In Users ---
 const RedirectIfAuth: React.FC<{
   currentUser: AuthUser | null;
+  authChecked: boolean;
   children: React.ReactNode;
-}> = ({ currentUser, children }) => {
+}> = ({ currentUser, authChecked, children }) => {
+  if (!authChecked) {
+    return (
+      <div className="min-h-screen bg-black flex flex-col items-center justify-center text-white space-y-3">
+        <Loader2 className="w-7 h-7 animate-spin text-[#D4F636]" />
+        <p className="text-xs text-zinc-400 font-mono">Checking session...</p>
+      </div>
+    );
+  }
   if (currentUser) {
     if (!currentUser.onboardingCompleted && !isUserAdmin(currentUser)) {
       return <Navigate to="/onboarding" replace />;
@@ -75,7 +95,11 @@ const RedirectIfAuth: React.FC<{
 
 // --- Landing Page View ---
 const HomePage: React.FC<{ currentUser: AuthUser | null }> = ({ currentUser }) => {
-  usePageMeta("Skill2Bills | Practical Skills Training for the 2026 Creator Economy");
+  usePageMeta(
+    "Skill2Bills – Creator Economy Skills & Digital Income",
+    "Master AI influencers, content clipping, live streaming, and faceless YouTube workflows with hands-on creator playbooks on Skill2Bills.",
+    { canonicalPath: "/" }
+  );
   const navigate = useNavigate();
 
   return (
@@ -123,7 +147,10 @@ const ProgramPageWrapper: React.FC<{ currentUser: AuthUser | null }> = ({ curren
   const trackId = (slug && slugTrackMap[slug]) || slug || "ai-influencer";
   const track = COURSE_TRACKS.find((t) => t.id === trackId) || COURSE_TRACKS[0];
 
-  usePageMeta(`${track.title} | Programme Detail`, track.description);
+  usePageMeta(`${track.title} | Skill2Bills`, truncateMeta(track.description), {
+    canonicalPath: `/programmes/${slug || "ai-virtual-influencers"}`,
+    ogImage: track.image,
+  });
 
   const handleEnroll = async (title: string) => {
     if (!currentUser) {
@@ -164,7 +191,15 @@ const BlogPageWrapper: React.FC = () => {
 
   const selectedArticle = slug ? BLOG_ARTICLES.find((a) => a.id === slug) || null : null;
   usePageMeta(
-    selectedArticle ? `${selectedArticle.title} | The Latest` : "The Latest | Skill2Bills Creator Editorial"
+    selectedArticle ? `${selectedArticle.title} | Skill2Bills` : "The Latest – Creator Playbooks & Insights | Skill2Bills",
+    selectedArticle
+      ? truncateMeta(selectedArticle.summary)
+      : "Field notes, creator economy case studies, AI influencer workflows, and actionable growth systems from Skill2Bills.",
+    {
+      canonicalPath: selectedArticle ? `/blog/${selectedArticle.id}` : "/blog",
+      ogType: selectedArticle ? "article" : "website",
+      ogImage: selectedArticle?.image,
+    }
   );
 
   return (
@@ -179,12 +214,68 @@ const BlogPageWrapper: React.FC = () => {
 // --- Legacy Hash Interceptor & Session Sync ---
 function HashAndSessionManager({
   setCurrentUser,
+  setAuthChecked,
 }: {
   setCurrentUser: React.Dispatch<React.SetStateAction<AuthUser | null>>;
+  setAuthChecked: React.Dispatch<React.SetStateAction<boolean>>;
 }) {
   const navigate = useNavigate();
 
   useEffect(() => {
+    const hydrateVerifiedUser = async (verifiedUser: any): Promise<AuthUser> => {
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("*")
+        .eq("id", verifiedUser.id)
+        .maybeSingle();
+
+      const rawMeta = verifiedUser.user_metadata || {};
+      const userEmail = (verifiedUser.email || profile?.email || "").toLowerCase().trim();
+      const dbRole: "student" | "instructor" | "admin" =
+        profile?.role === "admin" ? "admin" : profile?.role === "instructor" ? "instructor" : "student";
+      const isCompleted = dbRole === "admin" ? true : profile ? Boolean(profile.onboarding_completed) : false;
+
+      if (!profile) {
+        try {
+          await supabase.from("profiles").upsert(
+            {
+              id: verifiedUser.id,
+              email: userEmail,
+              name: rawMeta.full_name || rawMeta.name || userEmail.split("@")[0] || "Creator",
+              track: "ai-virtual-influencers",
+              onboarding_completed: false,
+              avatar_url: rawMeta.avatar_url || rawMeta.picture,
+              updated_at: new Date().toISOString(),
+            },
+            { onConflict: "id" }
+          );
+        } catch {
+          // ignore
+        }
+      }
+
+      const userTrack =
+        dbRole === "admin"
+          ? "ai-virtual-influencers"
+          : profile?.track &&
+            profile.track !== "none" &&
+            profile.track !== "content-creation" &&
+            profile.track !== "content-clipping"
+          ? profile.track
+          : "ai-virtual-influencers";
+
+      return {
+        id: verifiedUser.id,
+        email: userEmail,
+        name: profile?.name || rawMeta.full_name || rawMeta.name || userEmail.split("@")[0] || "Creator",
+        role: dbRole,
+        onboardingCompleted: isCompleted,
+        track: userTrack,
+        avatar: profile?.avatar_url || rawMeta.avatar_url || rawMeta.picture,
+        createdAt: verifiedUser.created_at || new Date().toISOString(),
+      };
+    };
+
     const handleAuthRedirect = async () => {
       // 1. Check for error returned in hash or search (?error=... or #error=...)
       if (window.location.hash.includes("error=") || window.location.search.includes("error=")) {
@@ -196,11 +287,12 @@ function HashAndSessionManager({
             searchParams.get("error_description") ||
             hashParams.get("error") ||
             searchParams.get("error");
-          
+
           if (errorDesc) {
             console.warn("Auth redirect error encountered:", errorDesc);
             window.history.replaceState(null, "", window.location.pathname);
             sessionStorage.setItem("skill2bills_auth_error", errorDesc);
+            setAuthChecked(true);
             navigate("/login", { replace: true });
             return;
           }
@@ -209,74 +301,58 @@ function HashAndSessionManager({
         }
       }
 
-      // 2. Process OAuth Tokens and Magic Link returning in hash (#access_token=...&refresh_token=...)
+      // 2. Process OAuth / Magic Link hash tokens strictly via Supabase server verification
       if (window.location.hash.includes("access_token")) {
         try {
           const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
           const accessToken = hashParams.get("access_token");
           const refreshToken = hashParams.get("refresh_token") || "";
 
-          if (accessToken) {
-            // Synchronize active session with Supabase client
-            if (isSupabaseConfigured && supabase && refreshToken) {
-              try {
-                await supabase.auth.setSession({
-                  access_token: accessToken,
-                  refresh_token: refreshToken,
-                });
-              } catch (e) {
-                console.warn("Could not register setSession with Supabase:", e);
+          if (accessToken && isSupabaseConfigured && supabase) {
+            let verifiedUser: any = null;
+
+            if (refreshToken) {
+              const { data, error } = await supabase.auth.setSession({
+                access_token: accessToken,
+                refresh_token: refreshToken,
+              });
+              if (!error && data?.user) {
+                verifiedUser = data.user;
+              }
+            } else {
+              // Validate access token cryptographically against Supabase Auth server
+              const { data, error } = await supabase.auth.getUser(accessToken);
+              if (!error && data?.user) {
+                verifiedUser = data.user;
               }
             }
 
-            const payloadBase64 = accessToken.split(".")[1];
-            if (payloadBase64) {
-              const decoded = JSON.parse(atob(payloadBase64.replace(/-/g, "+").replace(/_/g, "/")));
-              if (decoded && decoded.email) {
-                const userEmail = decoded.email.toLowerCase().trim();
-                const isDesignatedAdmin = ADMIN_EMAILS.includes(userEmail);
-                const meta = decoded.user_metadata || {};
+            window.history.replaceState(null, "", window.location.pathname);
 
-                const authUser: AuthUser = {
-                  id: decoded.sub || "usr-" + Math.random().toString(36).substring(2, 9),
-                  email: userEmail,
-                  name: meta.full_name || meta.name || userEmail.split("@")[0],
-                  role: isDesignatedAdmin ? "admin" : "student",
-                  onboardingCompleted: isDesignatedAdmin ? true : false,
-                  track: "ai-virtual-influencers",
-                  avatar: meta.avatar_url || meta.picture,
-                  createdAt: new Date().toISOString(),
-                };
-
-                // Sync profile into database table
-                if (isSupabaseConfigured && supabase) {
-                  try {
-                    await supabase.from("profiles").upsert({
-                      id: authUser.id,
-                      email: userEmail,
-                      name: authUser.name,
-                      role: authUser.role,
-                      onboarding_completed: authUser.onboardingCompleted,
-                      track: "ai-virtual-influencers",
-                      updated_at: new Date().toISOString(),
-                    });
-                  } catch {
-                    // ignore
-                  }
-                }
-
-                setStoredUser(authUser);
-                setCurrentUser(authUser);
-                syncUserProgress(authUser).catch(() => {});
-                window.history.replaceState(null, "", window.location.pathname);
-                navigate(isDesignatedAdmin ? "/dashboard" : "/onboarding", { replace: true });
-                return;
-              }
+            if (verifiedUser) {
+              const authUser = await hydrateVerifiedUser(verifiedUser);
+              setStoredUser(authUser);
+              setCurrentUser(authUser);
+              setAuthChecked(true);
+              syncUserProgress(authUser).catch(() => {});
+              navigate(authUser.onboardingCompleted || isUserAdmin(authUser) ? "/dashboard" : "/onboarding", {
+                replace: true,
+              });
+              return;
             }
           }
         } catch (e) {
-          console.warn("Failed processing hash access_token:", e);
+          console.warn("Failed verifying hash access_token:", e);
         }
+
+        // Token failed verification: reject and clear URL hash
+        window.history.replaceState(null, "", window.location.pathname);
+        clearStoredUser();
+        setCurrentUser(null);
+        setAuthChecked(true);
+        sessionStorage.setItem("skill2bills_auth_error", "Invalid or expired authentication link.");
+        navigate("/login", { replace: true });
+        return;
       }
 
       // 3. Process PKCE authentication code (?code=...) from Supabase magic link
@@ -286,41 +362,15 @@ function HashAndSessionManager({
         try {
           const { data, error } = await supabase.auth.exchangeCodeForSession(code);
           if (!error && data?.session?.user) {
-            const user = data.session.user;
-            const userEmail = (user.email || "").toLowerCase().trim();
-            const isDesignatedAdmin = ADMIN_EMAILS.includes(userEmail);
-            const meta = user.user_metadata || {};
-
-            const authUser: AuthUser = {
-              id: user.id,
-              email: userEmail,
-              name: meta.full_name || meta.name || userEmail.split("@")[0],
-              role: isDesignatedAdmin ? "admin" : "student",
-              onboardingCompleted: isDesignatedAdmin ? true : false,
-              track: "ai-virtual-influencers",
-              avatar: meta.avatar_url || meta.picture,
-              createdAt: user.created_at || new Date().toISOString(),
-            };
-
-            try {
-              await supabase.from("profiles").upsert({
-                id: authUser.id,
-                email: userEmail,
-                name: authUser.name,
-                role: authUser.role,
-                onboarding_completed: authUser.onboardingCompleted,
-                track: "ai-virtual-influencers",
-                updated_at: new Date().toISOString(),
-              });
-            } catch {
-              // ignore
-            }
-
+            const authUser = await hydrateVerifiedUser(data.session.user);
             setStoredUser(authUser);
             setCurrentUser(authUser);
+            setAuthChecked(true);
             syncUserProgress(authUser).catch(() => {});
             window.history.replaceState(null, "", window.location.pathname);
-            navigate(isDesignatedAdmin ? "/dashboard" : "/onboarding", { replace: true });
+            navigate(authUser.onboardingCompleted || isUserAdmin(authUser) ? "/dashboard" : "/onboarding", {
+              replace: true,
+            });
             return;
           }
         } catch (e) {
@@ -338,27 +388,15 @@ function HashAndSessionManager({
             type: (otpType as any) || "magiclink",
           });
           if (!error && data?.session?.user) {
-            const user = data.session.user;
-            const userEmail = (user.email || "").toLowerCase().trim();
-            const isDesignatedAdmin = ADMIN_EMAILS.includes(userEmail);
-            const meta = user.user_metadata || {};
-
-            const authUser: AuthUser = {
-              id: user.id,
-              email: userEmail,
-              name: meta.full_name || meta.name || userEmail.split("@")[0],
-              role: isDesignatedAdmin ? "admin" : "student",
-              onboardingCompleted: isDesignatedAdmin ? true : false,
-              track: "ai-virtual-influencers",
-              avatar: meta.avatar_url || meta.picture,
-              createdAt: user.created_at || new Date().toISOString(),
-            };
-
+            const authUser = await hydrateVerifiedUser(data.session.user);
             setStoredUser(authUser);
             setCurrentUser(authUser);
+            setAuthChecked(true);
             syncUserProgress(authUser).catch(() => {});
             window.history.replaceState(null, "", window.location.pathname);
-            navigate(isDesignatedAdmin ? "/dashboard" : "/onboarding", { replace: true });
+            navigate(authUser.onboardingCompleted || isUserAdmin(authUser) ? "/dashboard" : "/onboarding", {
+              replace: true,
+            });
             return;
           }
         } catch (e) {
@@ -366,7 +404,7 @@ function HashAndSessionManager({
         }
       }
 
-      // 5. Map legacy hash URLs to clean paths
+      // 5. Map legacy hash URLs to clean paths (#dashboard -> /dashboard, #admin -> /admin)
       const hash = window.location.hash;
       if (hash) {
         if (hash.startsWith("#program/")) {
@@ -380,7 +418,7 @@ function HashAndSessionManager({
         } else if (hash.startsWith("#academy/")) {
           const slug = hash.replace("#academy/", "");
           navigate(`/learn/${slug}`, { replace: true });
-        } else if (hash === "#academy" || hash === "#classroom" || hash === "#lms") {
+        } else if (hash === "#academy" || hash === "#classroom" || hash === "#lms" || hash === "#dashboard") {
           navigate("/dashboard", { replace: true });
         } else if (hash === "#login") {
           navigate("/login", { replace: true });
@@ -390,21 +428,22 @@ function HashAndSessionManager({
           navigate("/terms", { replace: true });
         } else if (hash === "#privacy") {
           navigate("/privacy", { replace: true });
-        } else if (hash === "#admin" || hash === "#dashboard") {
+        } else if (hash === "#admin") {
           navigate("/admin", { replace: true });
         }
       }
     };
 
     handleAuthRedirect();
-  }, [navigate, setCurrentUser]);
+  }, [navigate, setCurrentUser, setAuthChecked]);
 
   return null;
 }
 
-// --- Main App Root ---
-export default function App() {
-  const [currentUser, setCurrentUser] = useState<AuthUser | null>(() => getStoredUser());
+// --- Main App Content (Router-Agnostic for Browser + Prerender) ---
+export function AppRoutes() {
+  const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
+  const [authChecked, setAuthChecked] = useState<boolean>(!isSupabaseConfigured || !supabase);
 
   useEffect(() => {
     const handleAuthChanged = () => {
@@ -412,110 +451,188 @@ export default function App() {
     };
     window.addEventListener("skill2bills_auth_changed", handleAuthChanged);
 
-    // Live Supabase Auth listener
     let authUnsubscribe: (() => void) | undefined;
+    let isMounted = true;
+
+    const verifyInitialSession = async () => {
+      if (!isSupabaseConfigured || !supabase) {
+        clearStoredUser();
+        if (isMounted) {
+          setCurrentUser(null);
+          setAuthChecked(true);
+        }
+        return;
+      }
+
+      // Skip overwriting while hash/code redirect is in flight (HashAndSessionManager handles it)
+      const hasRedirectTokens =
+        window.location.hash.includes("access_token") ||
+        window.location.search.includes("code=") ||
+        window.location.search.includes("token_hash=");
+
+      if (hasRedirectTokens) {
+        return;
+      }
+
+      try {
+        const { data, error } = await supabase.auth.getUser();
+        const verifiedUser = data?.user;
+
+        if (error || !verifiedUser) {
+          clearStoredUser();
+          if (isMounted) {
+            setCurrentUser(null);
+            setAuthChecked(true);
+          }
+          return;
+        }
+
+        const { data: profile } = await supabase
+          .from("profiles")
+          .select("*")
+          .eq("id", verifiedUser.id)
+          .maybeSingle();
+
+        const rawMeta = verifiedUser.user_metadata || {};
+        const userEmail = (verifiedUser.email || profile?.email || "").toLowerCase().trim();
+        const dbRole: "student" | "instructor" | "admin" =
+          profile?.role === "admin" ? "admin" : profile?.role === "instructor" ? "instructor" : "student";
+        const isCompleted = dbRole === "admin" ? true : profile ? Boolean(profile.onboarding_completed) : false;
+        const userTrack =
+          dbRole === "admin"
+            ? "ai-virtual-influencers"
+            : profile?.track &&
+              profile.track !== "none" &&
+              profile.track !== "content-creation" &&
+              profile.track !== "content-clipping"
+            ? profile.track
+            : "ai-virtual-influencers";
+
+        const verifiedAuthUser: AuthUser = {
+          id: verifiedUser.id,
+          email: userEmail,
+          name: profile?.name || rawMeta.full_name || rawMeta.name || userEmail.split("@")[0] || "Creator",
+          role: dbRole,
+          onboardingCompleted: isCompleted,
+          track: userTrack,
+          avatar: profile?.avatar_url || rawMeta.avatar_url || rawMeta.picture,
+          createdAt: verifiedUser.created_at || new Date().toISOString(),
+        };
+
+        if (isMounted) {
+          setStoredUser(verifiedAuthUser);
+          setCurrentUser(verifiedAuthUser);
+          setAuthChecked(true);
+        }
+      } catch {
+        clearStoredUser();
+        if (isMounted) {
+          setCurrentUser(null);
+          setAuthChecked(true);
+        }
+      }
+    };
+
+    verifyInitialSession();
+
     if (isSupabaseConfigured && supabase) {
       try {
         const {
           data: { subscription },
         } = supabase.auth.onAuthStateChange(async (event, session) => {
           if ((event === "SIGNED_IN" || event === "TOKEN_REFRESHED" || event === "INITIAL_SESSION") && session?.user) {
-            // Fetch live profile to check onboarding completion & track
+            // Re-validate session user via auth.getUser() before trusting roles or state
+            const { data: userRes, error: userErr } = await supabase.auth.getUser();
+            const verifiedUser = userRes?.user;
+            if (userErr || !verifiedUser) {
+              clearStoredUser();
+              if (isMounted) {
+                setCurrentUser(null);
+                setAuthChecked(true);
+              }
+              return;
+            }
+
             const { data: profile } = await supabase
               .from("profiles")
               .select("*")
-              .eq("id", session.user.id)
+              .eq("id", verifiedUser.id)
               .maybeSingle();
 
-            const rawMeta = session.user.user_metadata || {};
-            const userEmail = (session.user.email || profile?.email || "").toLowerCase().trim();
-            const isDesignatedAdmin = ADMIN_EMAILS.includes(userEmail);
-            const userRole = isDesignatedAdmin ? "admin" : ((profile?.role as any) || "student");
+            const rawMeta = verifiedUser.user_metadata || {};
+            const userEmail = (verifiedUser.email || profile?.email || "").toLowerCase().trim();
+            const userRole: "student" | "instructor" | "admin" =
+              profile?.role === "admin" ? "admin" : profile?.role === "instructor" ? "instructor" : "student";
 
-            // For admin accounts: ALWAYS ensure track is "ai-virtual-influencers" and role is "admin"
-            if (isDesignatedAdmin) {
+            if (!profile) {
               try {
                 await supabase.from("profiles").upsert({
-                  id: session.user.id,
-                  email: userEmail,
-                  name: profile?.name || rawMeta.full_name || rawMeta.name || userEmail.split("@")[0] || "Admin",
-                  role: "admin",
-                  onboarding_completed: true,
-                  track: "ai-virtual-influencers",
-                  avatar_url: profile?.avatar_url || rawMeta.avatar_url || rawMeta.picture,
-                  updated_at: new Date().toISOString(),
-                });
-              } catch (e) {
-                console.warn("Failed to sync admin profile row:", e);
-              }
-            } else if (!profile) {
-              try {
-                await supabase.from("profiles").upsert({
-                  id: session.user.id,
+                  id: verifiedUser.id,
                   email: userEmail,
                   name: rawMeta.full_name || rawMeta.name || userEmail.split("@")[0] || "Creator",
-                  role: userRole,
                   track: "ai-virtual-influencers",
                   onboarding_completed: false,
                   avatar_url: rawMeta.avatar_url || rawMeta.picture,
                   created_at: new Date().toISOString(),
                 });
               } catch (e) {
-                console.warn("Failed to create profile row on OAuth/MagicLink sign-in:", e);
+                console.warn("Failed to create profile row on sign-in:", e);
               }
             }
 
-            const isCompleted = isDesignatedAdmin ? true : profile ? Boolean(profile.onboarding_completed) : false;
-            // Admins are strictly locked to "ai-virtual-influencers". Normal users with legacy defaults are normalized.
-            const userTrack = isDesignatedAdmin
-              ? "ai-virtual-influencers"
-              : profile?.track && profile.track !== "none" && profile.track !== "content-creation" && profile.track !== "content-clipping"
-              ? profile.track
-              : "ai-virtual-influencers";
+            const isCompleted = userRole === "admin" ? true : profile ? Boolean(profile.onboarding_completed) : false;
+            const userTrack =
+              userRole === "admin"
+                ? "ai-virtual-influencers"
+                : profile?.track && profile.track !== "none" && profile.track !== "content-creation" && profile.track !== "content-clipping"
+                ? profile.track
+                : "ai-virtual-influencers";
 
             const authUser: AuthUser = {
-              id: session.user.id,
+              id: verifiedUser.id,
               email: userEmail,
               name: profile?.name || rawMeta.full_name || rawMeta.name || userEmail.split("@")[0] || "Creator",
               role: userRole,
               onboardingCompleted: isCompleted,
               track: userTrack,
               avatar: profile?.avatar_url || rawMeta.avatar_url || rawMeta.picture,
-              createdAt: session.user.created_at,
+              createdAt: verifiedUser.created_at,
             };
 
             setStoredUser(authUser);
             setCurrentUser(authUser);
+            setAuthChecked(true);
             syncUserProgress(authUser).catch(() => {});
 
-            // Clean hash or query parameters if returning from OAuth / magic link redirect
             if (window.location.hash.includes("access_token") || window.location.search.includes("code=")) {
               window.history.replaceState(null, "", window.location.pathname);
             }
 
-            // Route user based on onboarding status:
-            // Un-onboarded non-admin users MUST complete onboarding first
             localStorage.removeItem("skill2bills_target_after_auth");
 
-            if (!isCompleted && !isDesignatedAdmin) {
+            if (!isCompleted && userRole !== "admin") {
               if (window.location.pathname !== "/onboarding") {
                 window.location.assign("/onboarding");
               }
             } else if (window.location.pathname === "/login" || window.location.pathname === "/signup") {
               window.location.assign("/dashboard");
             }
-          } else if (event === "SIGNED_OUT") {
+          } else if (event === "SIGNED_OUT" || (event === "INITIAL_SESSION" && !session?.user)) {
             clearStoredUser();
-            setCurrentUser(null);
+            if (isMounted) {
+              setCurrentUser(null);
+              setAuthChecked(true);
+            }
           }
         });
         authUnsubscribe = () => subscription.unsubscribe();
       } catch {
-        // offline
+        if (isMounted) setAuthChecked(true);
       }
     }
 
     return () => {
+      isMounted = false;
       window.removeEventListener("skill2bills_auth_changed", handleAuthChanged);
       if (authUnsubscribe) authUnsubscribe();
     };
@@ -548,8 +665,8 @@ export default function App() {
   };
 
   return (
-    <BrowserRouter>
-      <HashAndSessionManager setCurrentUser={setCurrentUser} />
+    <>
+      <HashAndSessionManager setCurrentUser={setCurrentUser} setAuthChecked={setAuthChecked} />
 
       <Routes>
         {/* PUBLIC SHELL ROUTES */}
@@ -571,7 +688,7 @@ export default function App() {
         <Route
           path="/login"
           element={
-            <RedirectIfAuth currentUser={currentUser}>
+            <RedirectIfAuth currentUser={currentUser} authChecked={authChecked}>
               <AuthPage initialMode="login" />
             </RedirectIfAuth>
           }
@@ -579,7 +696,7 @@ export default function App() {
         <Route
           path="/signup"
           element={
-            <RedirectIfAuth currentUser={currentUser}>
+            <RedirectIfAuth currentUser={currentUser} authChecked={authChecked}>
               <AuthPage initialMode="signup" />
             </RedirectIfAuth>
           }
@@ -589,7 +706,12 @@ export default function App() {
         <Route
           path="/onboarding"
           element={
-            currentUser ? (
+            !authChecked ? (
+              <div className="min-h-screen bg-black flex flex-col items-center justify-center text-white space-y-3">
+                <Loader2 className="w-7 h-7 animate-spin text-[#D4F636]" />
+                <p className="text-xs text-zinc-400 font-mono">Verifying session...</p>
+              </div>
+            ) : currentUser ? (
               <OnboardingPage currentUser={currentUser} />
             ) : (
               <Navigate to="/login" replace />
@@ -600,7 +722,7 @@ export default function App() {
         {/* APP SHELL ROUTES (Guarded for Logged-In Students) */}
         <Route
           element={
-            <RequireAuth currentUser={currentUser}>
+            <RequireAuth currentUser={currentUser} authChecked={authChecked}>
               <AppShell currentUser={currentUser!} onLogout={handleLogout} />
             </RequireAuth>
           }
@@ -616,13 +738,13 @@ export default function App() {
         <Route
           path="/learn/:programme/:lesson"
           element={
-            <RequireAuth currentUser={currentUser}>
+            <RequireAuth currentUser={currentUser} authChecked={authChecked}>
               <LessonPlayerPage currentUser={currentUser} />
             </RequireAuth>
           }
         />
 
-        {/* ADMIN ROUTES (Guarded by Role) */}
+        {/* ADMIN ROUTES (Guarded by Server-Verified Role) */}
         <Route
           path="/admin/*"
           element={
@@ -636,6 +758,15 @@ export default function App() {
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
       <Analytics />
+    </>
+  );
+}
+
+// --- Main Browser Entry Root ---
+export default function App() {
+  return (
+    <BrowserRouter>
+      <AppRoutes />
     </BrowserRouter>
   );
 }

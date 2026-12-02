@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Clock, Calendar, ArrowRight, BookOpen, Share2, User, Sparkles } from "lucide-react";
+import { ArrowLeft, Share2 } from "lucide-react";
 import { BLOG_ARTICLES, BlogArticle } from "../data/contentData";
 import { getStoredUser } from "../lib/auth";
+import { AiInfluencerWorkflowArticle } from "./blog/AiInfluencerWorkflowArticle";
 
 interface BlogPageProps {
   onBackToHome: () => void;
@@ -25,6 +26,7 @@ export const BlogPage: React.FC<BlogPageProps> = ({ onBackToHome, initialSelecte
   }, [selectedArticle]);
 
   const [copied, setCopied] = useState(false);
+  const [imageFailed, setImageFailed] = useState<Record<string, boolean>>({});
 
   // Share Article Function
   const handleShare = (article: BlogArticle) => {
@@ -41,24 +43,56 @@ export const BlogPage: React.FC<BlogPageProps> = ({ onBackToHome, initialSelecte
     }
   };
 
+  const leadArticle = BLOG_ARTICLES[0];
+  const secondaryArticles = BLOG_ARTICLES.slice(1);
+
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 pb-24 animate-in fade-in duration-300">
+    <div className="min-h-screen bg-[#F7F7F5] text-slate-900 pb-24 animate-in fade-in duration-300">
       {selectedArticle ? (
         /* ================= 2A. SINGLE BLOG ARTICLE READER VIEW ================= */
-        <article className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 mt-12 animate-in fade-in slide-in-from-bottom-4 duration-300">
+        <article className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 sm:pt-12 animate-in fade-in slide-in-from-bottom-4 duration-300">
           <div className="space-y-6">
-            <h1 className="text-3xl sm:text-4xl md:text-5xl font-black text-slate-950 tracking-tight leading-[1.1]">
-              {selectedArticle.title}
-            </h1>
+            <button
+              type="button"
+              onClick={onBackToHome}
+              className="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-950 transition-colors cursor-pointer"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              <span>All Articles &amp; Guides</span>
+            </button>
+
+            <div className="space-y-4 max-w-3xl">
+              <div className="flex flex-wrap items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-500">
+                <span className="text-slate-900">{selectedArticle.category}</span>
+                <span aria-hidden="true">·</span>
+                <span>{selectedArticle.readTime}</span>
+                <span aria-hidden="true">·</span>
+                <span>{selectedArticle.date}</span>
+              </div>
+
+              <h1 className="text-3xl sm:text-4xl md:text-5xl font-black text-slate-950 tracking-tight leading-[1.08] text-balance">
+                {selectedArticle.title}
+              </h1>
+            </div>
 
             {/* Author Metadata Row */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-y border-slate-200/80 py-5">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-y border-slate-200 py-4">
               <div className="flex items-center gap-3">
-                <img
-                  src={selectedArticle.author.avatar}
-                  alt={selectedArticle.author.name}
-                  className="w-12 h-12 rounded-full object-cover border border-slate-100"
-                />
+                {!imageFailed[`avatar-${selectedArticle.id}`] ? (
+                  <img
+                    src={selectedArticle.author.avatar}
+                    alt={selectedArticle.author.name}
+                    referrerPolicy="no-referrer"
+                    onError={() =>
+                      setImageFailed((prev) => ({ ...prev, [`avatar-${selectedArticle.id}`]: true }))
+                    }
+                    className="w-11 h-11 rounded-full object-cover border border-slate-200"
+                  />
+                ) : (
+                  <div className="w-11 h-11 rounded-full bg-slate-900 text-[#D4F636] flex items-center justify-center font-black text-sm">
+                    {selectedArticle.author.name.charAt(0)}
+                  </div>
+                )}
                 <div>
                   <div className="font-extrabold text-slate-950 text-sm sm:text-base">
                     {selectedArticle.author.name}
@@ -70,38 +104,44 @@ export const BlogPage: React.FC<BlogPageProps> = ({ onBackToHome, initialSelecte
               </div>
 
               <div className="flex items-center gap-4 text-xs font-bold text-slate-500">
-                <div className="flex items-center gap-1">
-                  <Clock className="w-4 h-4" />
-                  <span>{selectedArticle.readTime}</span>
-                </div>
-                <div className="w-1 h-1 rounded-full bg-slate-300"></div>
-                <div className="flex items-center gap-1">
-                  <Calendar className="w-4 h-4" />
-                  <span>{selectedArticle.date}</span>
-                </div>
                 <button
                   type="button"
                   onClick={() => handleShare(selectedArticle)}
-                  className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 rounded-full text-slate-700 transition-colors cursor-pointer"
+                  className="flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-slate-100 border border-slate-200 rounded-lg text-slate-800 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                   title="Share Article"
                 >
                   <Share2 className="w-3.5 h-3.5" />
-                  <span className="text-xs">{copied ? "Copied!" : "Share"}</span>
+                  <span className="text-xs">{copied ? "Copied link" : "Share"}</span>
                 </button>
               </div>
             </div>
 
             {/* Featured Image */}
-            <div className="rounded-3xl overflow-hidden bg-slate-100 shadow-md w-full">
-              <img
-                src={selectedArticle.image}
-                alt={selectedArticle.title}
-                className="w-full h-auto block"
-              />
+            <div className="rounded-3xl overflow-hidden bg-stone-200 border border-slate-200/80 w-full aspect-[16/9]">
+              {!imageFailed[selectedArticle.id] ? (
+                <img
+                  src={selectedArticle.image}
+                  alt={selectedArticle.title}
+                  referrerPolicy="no-referrer"
+                  onError={() =>
+                    setImageFailed((prev) => ({ ...prev, [selectedArticle.id]: true }))
+                  }
+                  className="w-full h-full object-cover block"
+                />
+              ) : (
+                <div className="w-full h-full bg-gradient-to-br from-stone-900 to-stone-800 flex items-center justify-center p-8 text-center">
+                  <span className="text-xl font-bold text-stone-200 max-w-lg">
+                    {selectedArticle.title}
+                  </span>
+                </div>
+              )}
             </div>
 
             {/* Body Text */}
-            <div className="prose prose-slate max-w-none text-slate-800 text-base sm:text-lg leading-relaxed space-y-6 pt-4">
+            {selectedArticle.id === "ai-influencer-2-year-workflow" ? (
+              <AiInfluencerWorkflowArticle />
+            ) : (
+            <div className="prose prose-slate max-w-3xl text-slate-800 text-base sm:text-lg leading-relaxed space-y-6 pt-4">
               <p className="font-semibold text-slate-950 text-lg sm:text-xl leading-relaxed">
                 {selectedArticle.summary}
               </p>
@@ -331,6 +371,7 @@ export const BlogPage: React.FC<BlogPageProps> = ({ onBackToHome, initialSelecte
                 </>
               )}
             </div>
+            )}
 
             {/* Standalone Join Button */}
             <div className="mt-10 flex justify-center pt-4">
@@ -346,16 +387,78 @@ export const BlogPage: React.FC<BlogPageProps> = ({ onBackToHome, initialSelecte
         </article>
       ) : (
         /* ================= 2B. ARTICLE CATALOG GRID VIEW ================= */
-        <main className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-16 mt-12 animate-in fade-in duration-300">
-          <div className="text-center mb-16 max-w-3xl mx-auto">
+        <main className="max-w-7xl mx-auto px-4 sm:px-8 lg:px-16 pt-12 animate-in fade-in duration-300">
+          <div className="mb-12 max-w-3xl space-y-2">
+            <div className="text-xs font-bold uppercase tracking-widest text-slate-500">
+              Editorial &amp; Field Notes
+            </div>
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black text-slate-950 tracking-tight leading-[1.05]">
               The Latest
             </h1>
           </div>
 
-          {/* Cards Grid */}
+          {/* Lead Story Feature */}
+          {leadArticle && (
+            <article
+              onClick={() => {
+                if (onSelectArticle) {
+                  onSelectArticle(leadArticle);
+                } else {
+                  setSelectedArticle(leadArticle);
+                }
+              }}
+              className="bg-white rounded-3xl overflow-hidden border border-slate-200/80 hover:shadow-xl transition-all duration-300 cursor-pointer group grid grid-cols-1 lg:grid-cols-12 items-stretch mb-10"
+            >
+              <div className="lg:col-span-7 aspect-[16/10] lg:aspect-auto lg:h-full overflow-hidden bg-stone-200">
+                {!imageFailed[leadArticle.id] ? (
+                  <img
+                    src={leadArticle.image}
+                    alt={leadArticle.title}
+                    referrerPolicy="no-referrer"
+                    onError={() =>
+                      setImageFailed((prev) => ({ ...prev, [leadArticle.id]: true }))
+                    }
+                    className="w-full h-full object-cover object-center group-hover:scale-103 transition-transform duration-500"
+                  />
+                ) : (
+                  <div className="w-full h-full min-h-[260px] bg-stone-900 flex items-center justify-center p-6 text-white font-bold">
+                    {leadArticle.title}
+                  </div>
+                )}
+              </div>
+
+              <div className="lg:col-span-5 p-7 sm:p-10 flex flex-col justify-between space-y-6">
+                <div className="space-y-4">
+                  <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-slate-500">
+                    <span className="text-slate-900 uppercase tracking-wider">
+                      {leadArticle.category}
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span>{leadArticle.readTime}</span>
+                    <span aria-hidden="true">·</span>
+                    <span>{leadArticle.date}</span>
+                  </div>
+                  <h2 className="text-2xl sm:text-3xl font-black text-slate-950 tracking-tight leading-snug group-hover:underline text-balance">
+                    {leadArticle.title}
+                  </h2>
+                  <p className="text-slate-600 text-sm sm:text-base leading-relaxed">
+                    {leadArticle.summary}
+                  </p>
+                </div>
+
+                <div className="pt-4 border-t border-slate-200 flex items-center justify-between text-xs font-bold text-slate-950">
+                  <span>{leadArticle.author.name}</span>
+                  <span className="group-hover:translate-x-1 transition-transform">
+                    Read Full Playbook &rarr;
+                  </span>
+                </div>
+              </div>
+            </article>
+          )}
+
+          {/* Secondary Cards Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {BLOG_ARTICLES.map((article) => (
+            {secondaryArticles.map((article) => (
               <article
                 key={article.id}
                 onClick={() => {
@@ -372,11 +475,17 @@ export const BlogPage: React.FC<BlogPageProps> = ({ onBackToHome, initialSelecte
                     <img
                       src={article.image}
                       alt={article.title}
+                      referrerPolicy="no-referrer"
                       className="w-full h-full object-cover object-center group-hover:scale-103 transition-transform duration-500"
                     />
                   </div>
 
                   <div className="p-6 sm:p-7 space-y-3">
+                    <div className="flex items-center gap-2 text-xs font-semibold text-slate-500">
+                      <span>{article.readTime}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{article.date}</span>
+                    </div>
                     <h2 className="text-slate-950 font-extrabold text-lg sm:text-xl leading-snug group-hover:underline">
                       {article.title}
                     </h2>

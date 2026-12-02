@@ -1,7 +1,7 @@
-import { supabase, isSupabaseConfigured, getSupabaseAdminClient } from "./superbase/client";
+import { supabase, isSupabaseConfigured } from "./superbase/client";
 import { findCourseBySlugOrId } from "../components/lms/courseUtils";
 import { Lesson } from "../components/lms/types";
-import { AuthUser, ADMIN_EMAILS } from "./auth";
+import { AuthUser } from "./auth";
 import { getLessonPathway } from "./superbase/courses";
 
 export const STORAGE_KEY_PROGRESS = "skill2bills_lms_progress_v2";
@@ -160,37 +160,15 @@ export async function syncUserProgress(
     }
   }
 
-  // Look up auth user via admin client if available
-  const adminClient = getSupabaseAdminClient();
-  if (adminClient && cleanEmail) {
-    try {
-      const { data: listRes } = await adminClient.auth.admin.listUsers({ page: 1, perPage: 1000 });
-      if (listRes?.users) {
-        listRes.users.forEach((u: any) => {
-          const ue = u.email?.toLowerCase().trim();
-          if (ue === cleanEmail && UUID_REGEX.test(u.id)) {
-            validUuids.add(u.id);
-          }
-          if (ADMIN_EMAILS.includes(cleanEmail) && ue && ADMIN_EMAILS.includes(ue) && UUID_REGEX.test(u.id)) {
-            validUuids.add(u.id);
-          }
-        });
-      }
-    } catch {
-      // ignore
-    }
-  }
-
   const cloudCompletedIds = new Set<string>();
   let latestLessonId: string | null = cached.lastActiveLessonId;
   let latestTimestamp = 0;
 
   const uuidList = Array.from(validUuids);
 
-  // 1. Fetch from Supabase using strictly validated UUIDs
+  // 1. Fetch from Supabase using strictly validated UUIDs (own rows enforced by RLS)
   if (isSupabaseConfigured && supabase && uuidList.length > 0) {
     try {
-      // A. Query standard client
       let query = supabase.from("user_progress").select("*");
       if (uuidList.length === 1) {
         query = query.eq("user_id", uuidList[0]);
@@ -216,36 +194,6 @@ export async function syncUserProgress(
             latestLessonId = r.lesson_id;
           }
         });
-      }
-
-      // B. Query admin client if available
-      if (adminClient) {
-        try {
-          const { data: adminRows } = await adminClient
-            .from("user_progress")
-            .select("*")
-            .in("user_id", uuidList);
-
-          if (adminRows) {
-            adminRows.forEach((r: any) => {
-              const isDone = r.is_completed === true || Boolean(r.completed_at);
-              if (isDone) {
-                cloudCompletedIds.add(r.lesson_id);
-              }
-              const ts = Math.max(
-                r.last_active_at ? new Date(r.last_active_at).getTime() : 0,
-                r.completed_at ? new Date(r.completed_at).getTime() : 0,
-                r.started_at ? new Date(r.started_at).getTime() : 0
-              );
-              if (ts > latestTimestamp) {
-                latestTimestamp = ts;
-                latestLessonId = r.lesson_id;
-              }
-            });
-          }
-        } catch {
-          // ignore
-        }
       }
     } catch (err) {
       console.warn("Could not fetch user_progress from Supabase:", err);
@@ -297,15 +245,9 @@ export async function syncUserProgress(
           last_active_at: new Date().toISOString(),
         }));
 
-        const { error: upsertErr } = await supabase
+        await supabase
           .from("user_progress")
           .upsert(rowsToInsert, { onConflict: "user_id,lesson_id" });
-
-        if (upsertErr && adminClient) {
-          await adminClient
-            .from("user_progress")
-            .upsert(rowsToInsert, { onConflict: "user_id,lesson_id" });
-        }
       } catch (err) {
         console.warn("Could not promote local completions to Supabase:", err);
       }

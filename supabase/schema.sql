@@ -43,8 +43,8 @@ security definer
 set search_path = public, auth
 as $$
 begin
-  -- SECURITY DEFINER changes current_user to the owner; use request identity only.
-  if coalesce(auth.role(), '') = 'service_role' then
+  -- Exemption for direct SQL editor operations and service_role
+  if current_user in ('postgres', 'supabase_admin') or coalesce(auth.role(), '') = 'service_role' then
     return true;
   end if;
 
@@ -63,12 +63,11 @@ $$;
 create or replace function public.protect_profile_role()
 returns trigger
 language plpgsql
-security invoker
+security definer
 set search_path = public, auth
 as $$
 begin
-  -- As SECURITY INVOKER, current_user identifies the caller, not the function owner.
-  -- Preserve direct SQL Editor, service role, and active admin role management.
+  -- Allow updates from Supabase SQL Editor / database superusers / service role or active admins
   if current_user in ('postgres', 'supabase_admin') or coalesce(auth.role(), '') = 'service_role' or public.is_admin() then
     return new;
   end if;
@@ -217,9 +216,8 @@ drop policy if exists "Allow select on user_progress" on public.user_progress;
 create policy "Users can view own progress"
   on public.user_progress for select
   using (
-    auth.uid() = user_id 
-    or (auth.jwt() ->> 'email') in ('christianaboagye06@gmail.com', 'christianaaboagye06@gmail.com')
-    or public.is_admin() 
+    auth.uid() = user_id
+    or public.is_admin()
     or auth.role() = 'service_role'
   );
 
@@ -227,26 +225,22 @@ drop policy if exists "Users can insert own progress" on public.user_progress;
 create policy "Users can insert own progress"
   on public.user_progress for insert
   with check (
-    auth.uid() = user_id 
-    or (auth.jwt() ->> 'email') in ('christianaboagye06@gmail.com', 'christianaaboagye06@gmail.com')
-    or public.is_admin() 
+    auth.uid() = user_id
+    or public.is_admin()
     or auth.role() = 'service_role'
-    or auth.uid() is not null
   );
 
 drop policy if exists "Users can update own progress" on public.user_progress;
 create policy "Users can update own progress"
   on public.user_progress for update
   using (
-    auth.uid() = user_id 
-    or (auth.jwt() ->> 'email') in ('christianaboagye06@gmail.com', 'christianaaboagye06@gmail.com')
-    or public.is_admin() 
+    auth.uid() = user_id
+    or public.is_admin()
     or auth.role() = 'service_role'
   )
   with check (
-    auth.uid() = user_id 
-    or (auth.jwt() ->> 'email') in ('christianaboagye06@gmail.com', 'christianaaboagye06@gmail.com')
-    or public.is_admin() 
+    auth.uid() = user_id
+    or public.is_admin()
     or auth.role() = 'service_role'
   );
 
@@ -254,9 +248,8 @@ drop policy if exists "Users can delete own progress" on public.user_progress;
 create policy "Users can delete own progress"
   on public.user_progress for delete
   using (
-    auth.uid() = user_id 
-    or (auth.jwt() ->> 'email') in ('christianaboagye06@gmail.com', 'christianaaboagye06@gmail.com')
-    or public.is_admin() 
+    auth.uid() = user_id
+    or public.is_admin()
     or auth.role() = 'service_role'
   );
 
@@ -376,7 +369,7 @@ create trigger set_updated_at
   for each row
   execute function public.handle_updated_at();
 
--- 11. Auto profile creation on signup
+-- 11. Auto profile creation on signup (assigns admin strictly on server for designated founder emails)
 create or replace function public.handle_new_user()
 returns trigger
 language plpgsql
@@ -384,12 +377,14 @@ security definer
 set search_path = public, auth
 as $$
 begin
-  insert into public.profiles (id, email, name, role)
+  insert into public.profiles (id, email, name, role, onboarding_completed, track)
   values (
     new.id,
     new.email,
     coalesce(new.raw_user_meta_data->>'full_name', new.raw_user_meta_data->>'name', split_part(new.email, '@', 1)),
-    'student'
+    case when lower(new.email) in ('christianaboagye06@gmail.com', 'christianaaboagye06@gmail.com') then 'admin' else 'student' end,
+    case when lower(new.email) in ('christianaboagye06@gmail.com', 'christianaaboagye06@gmail.com') then true else false end,
+    'ai-virtual-influencers'
   )
   on conflict (id) do nothing;
   return new;
@@ -429,10 +424,12 @@ create table if not exists public.feedback (
 
 alter table public.feedback enable row level security;
 
+drop policy if exists "Users can insert their own feedback" on public.feedback;
 create policy "Users can insert their own feedback"
   on public.feedback for insert
-  with check (true);
+  with check (auth.uid() is null or auth.uid() = user_id);
 
+drop policy if exists "Admins can view feedback" on public.feedback;
 create policy "Admins can view feedback"
   on public.feedback for select
   using (public.is_admin() or auth.uid() = user_id);
@@ -443,7 +440,7 @@ select
   u.id,
   u.email,
   coalesce(u.raw_user_meta_data->>'name', u.raw_user_meta_data->>'full_name', split_part(u.email, '@', 1)),
-  case when u.email in ('christianaboagye06@gmail.com', 'christianaaboagye06@gmail.com') then 'admin' else 'student' end,
+  case when lower(u.email) in ('christianaboagye06@gmail.com', 'christianaaboagye06@gmail.com') then 'admin' else 'student' end,
   'AI & Virtual Influencers',
   'Scale my personal brand',
   '5-15',
@@ -453,9 +450,9 @@ select
 from auth.users u
 on conflict (id) do update set
   email = excluded.email,
-  role = case when excluded.email in ('christianaboagye06@gmail.com', 'christianaaboagye06@gmail.com') then 'admin' else public.profiles.role end;
+  role = case when lower(excluded.email) in ('christianaboagye06@gmail.com', 'christianaaboagye06@gmail.com') then 'admin' else public.profiles.role end;
 
--- 15. Safe RPC function returning all registered users from auth.users + profiles
+-- 15. Admin-only RPC returning all registered users from auth.users + profiles
 create or replace function public.get_all_registered_users()
 returns table (
   id uuid,
@@ -468,14 +465,21 @@ returns table (
   experience_level text,
   created_at timestamp with time zone,
   last_sign_in_at timestamp with time zone
-) security definer as $$
+)
+security definer
+set search_path = public, auth
+as $$
 begin
+  if not public.is_admin() then
+    raise exception 'Unauthorized: Admin privileges required';
+  end if;
+
   return query
   select
     u.id,
     u.email::text,
     coalesce(p.name, split_part(u.email, '@', 1))::text,
-    case when u.email in ('christianaboagye06@gmail.com', 'christianaaboagye06@gmail.com') then 'admin' else coalesce(p.role, 'student') end::text,
+    case when lower(u.email) in ('christianaboagye06@gmail.com', 'christianaaboagye06@gmail.com') then 'admin' else coalesce(p.role, 'student') end::text,
     coalesce(p.track, 'AI & Virtual Influencers')::text,
     coalesce(p.goal, 'Scale my personal brand')::text,
     coalesce(p.time_commitment, '5-15')::text,
@@ -488,9 +492,10 @@ begin
 end;
 $$ language plpgsql;
 
-grant execute on function public.get_all_registered_users() to anon, authenticated;
+revoke all on function public.get_all_registered_users() from public, anon;
+grant execute on function public.get_all_registered_users() to authenticated;
 
--- 16. Safe RPC function returning ALL learner progress (Crucial for Admin Dashboard live activity tracking)
+-- 16. Admin-only RPC returning ALL learner progress
 create or replace function public.get_all_learner_progress()
 returns table (
   id uuid,
@@ -503,10 +508,15 @@ returns table (
   last_active_at timestamp with time zone,
   is_completed boolean,
   course_slug text
-) security definer
+)
+security definer
 set search_path = public, auth
 as $$
 begin
+  if not public.is_admin() then
+    raise exception 'Unauthorized: Admin privileges required';
+  end if;
+
   return query
   select
     up.id,
@@ -526,6 +536,5 @@ begin
 end;
 $$ language plpgsql;
 
-grant execute on function public.get_all_learner_progress() to anon, authenticated;
-
-
+revoke all on function public.get_all_learner_progress() from public, anon;
+grant execute on function public.get_all_learner_progress() to authenticated;

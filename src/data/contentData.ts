@@ -1,3 +1,6 @@
+import aiInfluencerWorkflowCover from "../assets/images/ai_influencer_workflow_editorial_1795559160993.jpg";
+import creatorEditorPortrait from "../assets/images/creator_editor_portrait_1795559160436.jpg";
+
 export interface CourseTrack {
   id: string;
   title: string;
@@ -177,6 +180,21 @@ export const COURSE_TRACKS: CourseTrack[] = [
 ];
 
 export const BLOG_ARTICLES: BlogArticle[] = [
+  {
+    id: "ai-influencer-2-year-workflow",
+    category: "AI Income Idea",
+    title: "I've been running AI influencers for 2 years. Here's the workflow the ads leave out",
+    readTime: "8 min read",
+    date: "November 24, 2026",
+    image: aiInfluencerWorkflowCover,
+    summary:
+      "People keep asking if AI influencers are real money or just the next dropshipping-style course scam. I've been running this as a business for about two years now: building the personas, growing the accounts, running the funnels and the chats. So here's how it actually works, without the hype.",
+    author: {
+      name: "Skill2Bills Field Notes",
+      avatar: creatorEditorPortrait,
+      role: "AI Persona Operator"
+    }
+  },
   {
     id: "twitch-affiliate-blueprint",
     category: "CREATOR ECONOMY, DIGITAL SKILLS, EDUCATION",

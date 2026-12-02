@@ -3,7 +3,7 @@ import { useNavigate, useLocation, Link } from "react-router-dom";
 import { ArrowRight, CheckCircle2, AlertCircle, Loader2, Sparkles, KeyRound, ArrowLeft, Clock, Mail } from "lucide-react";
 import { BrandLogo } from "../BrandLogo";
 import { supabase, isSupabaseConfigured, sendMagicLink, verifyOtpCode } from "../../lib/supabase";
-import { setStoredUser, AuthUser, ADMIN_EMAILS, isEmailRateLimited, setEmailRateLimited } from "../../lib/auth";
+import { setStoredUser, AuthUser, isEmailRateLimited, setEmailRateLimited } from "../../lib/auth";
 import { syncUserProgress } from "../../lib/progressSync";
 import { usePageMeta } from "../../hooks/usePageMeta";
 import { ImageSlider } from "@/components/ui/image-slider";
@@ -39,7 +39,8 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
 
   usePageMeta(
     mode === "signup" ? "Create Your Account" : "Sign In to Skill2Bills",
-    "Access your programmes, lessons, and personalized creator dashboard."
+    "Access your programmes, lessons, and personalized creator dashboard.",
+    { noIndex: true }
   );
 
   // Check for redirected auth errors or rate limits
@@ -90,7 +91,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
     return "/dashboard";
   };
 
-  // Step 1: Submit email to send magic link & 8-digit OTP code (No direct bypass!)
+  // Step 1: Submit email to send magic link & 8-digit OTP code
   const handleSendCode = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     setErrorMessage("");
@@ -108,40 +109,16 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
       return;
     }
 
+    if (!isSupabaseConfigured || !supabase) {
+      setErrorMessage("Authentication service is unavailable. Please try again later.");
+      return;
+    }
+
     setLoading(true);
 
     try {
       const redirectUrl = `${window.location.origin}/dashboard`;
-      if (isSupabaseConfigured && supabase) {
-        await sendMagicLink(normalizedEmail, redirectUrl);
-      }
-
-      // Persist to leads roster immediately so admin identifies every registered creator
-      try {
-        const storedEmails: string[] = JSON.parse(localStorage.getItem("skill2bills_registered_emails") || "[]");
-        if (!storedEmails.includes(normalizedEmail)) {
-          storedEmails.unshift(normalizedEmail);
-          localStorage.setItem("skill2bills_registered_emails", JSON.stringify(storedEmails));
-        }
-
-        const creatorLeads = JSON.parse(localStorage.getItem("skill2bill_creator_leads") || "[]");
-        if (!creatorLeads.some((l: any) => l.email === normalizedEmail)) {
-          const newLead = {
-            id: "lead-" + Math.random().toString(36).substring(2, 9),
-            email: normalizedEmail,
-            track: "AI & Virtual Influencers",
-            goal: "Scale personal brand & monetize",
-            time_commitment: "5-15",
-            experience_level: "Beginner",
-            created_at: new Date().toISOString(),
-          };
-          creatorLeads.unshift(newLead);
-          localStorage.setItem("skill2bill_creator_leads", JSON.stringify(creatorLeads));
-        }
-        window.dispatchEvent(new Event("skill2bills_profile_updated"));
-      } catch {
-        // ignore
-      }
+      await sendMagicLink(normalizedEmail, redirectUrl);
 
       setAuthStep("code");
       setResendCountdown(60);
@@ -168,7 +145,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
     }
   };
 
-  // Step 2: Verify the 8-digit OTP code
+  // Step 2: Verify the 8-digit OTP code strictly with Supabase Auth
   const handleVerifyCode = async (codeToVerify?: string) => {
     const cleanEmail = email.trim().toLowerCase();
     const token = (codeToVerify || otpDigits.join("")).trim();
@@ -178,90 +155,82 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
       return;
     }
 
+    if (!isSupabaseConfigured || !supabase) {
+      setErrorMessage("Authentication service is unavailable.");
+      return;
+    }
+
     setErrorMessage("");
     setInfoMessage("");
     setLoading(true);
 
     try {
-      if (isSupabaseConfigured && supabase) {
-        await verifyOtpCode(cleanEmail, token);
+      const otpRes = await verifyOtpCode(cleanEmail, token);
+      let verifiedUser = otpRes?.session?.user || otpRes?.user;
+
+      if (!verifiedUser) {
+        const { data: userCheck } = await supabase.auth.getUser();
+        verifiedUser = userCheck?.user || undefined;
       }
 
-      // Successful verification! Determine admin status and destination
-      const isDesignatedAdmin = ADMIN_EMAILS.includes(cleanEmail);
-      const userRole = isDesignatedAdmin ? "admin" : "student";
-      const displayName = name.trim() || cleanEmail.split("@")[0];
+      if (!verifiedUser) {
+        throw new Error("Verification failed. Please check your 8-digit code and try again.");
+      }
 
-      let isCompleted = isDesignatedAdmin ? true : false;
+      const verifiedEmail = (verifiedUser.email || cleanEmail).toLowerCase().trim();
+      const displayName = name.trim() || verifiedEmail.split("@")[0];
+
+      const { data: existingProfile } = await supabase
+        .from("profiles")
+        .select("*")
+        .eq("id", verifiedUser.id)
+        .maybeSingle();
+
+      const dbRole: "student" | "instructor" | "admin" =
+        existingProfile?.role === "admin"
+          ? "admin"
+          : existingProfile?.role === "instructor"
+          ? "instructor"
+          : "student";
+
+      const isCompleted = dbRole === "admin" ? true : Boolean(existingProfile?.onboarding_completed);
       let userTrack = "ai-virtual-influencers";
-      let existingProfile: any = null;
+      if (
+        dbRole !== "admin" &&
+        existingProfile?.track &&
+        existingProfile.track !== "none" &&
+        existingProfile.track !== "content-creation" &&
+        existingProfile.track !== "content-clipping"
+      ) {
+        userTrack = existingProfile.track;
+      }
 
-      if (isSupabaseConfigured && supabase) {
+      if (!existingProfile) {
         try {
-          const { data } = await supabase
-            .from("profiles")
-            .select("*")
-            .eq("email", cleanEmail)
-            .maybeSingle();
-
-          existingProfile = data;
-
-          if (existingProfile) {
-            isCompleted = isDesignatedAdmin ? true : Boolean(existingProfile.onboarding_completed);
-            if (
-              !isDesignatedAdmin &&
-              existingProfile.track &&
-              existingProfile.track !== "none" &&
-              existingProfile.track !== "content-creation" &&
-              existingProfile.track !== "content-clipping"
-            ) {
-              userTrack = existingProfile.track;
-            }
-          }
-
-          if (isDesignatedAdmin) {
-            await supabase.from("profiles").upsert(
-              {
-                id: existingProfile?.id || "admin-" + cleanEmail.replace(/[^a-z0-9]/g, "-"),
-                email: cleanEmail,
-                name: displayName,
-                role: "admin",
-                onboarding_completed: true,
-                track: "ai-virtual-influencers",
-                updated_at: new Date().toISOString(),
-              },
-              { onConflict: "email" }
-            );
-          }
+          await supabase.from("profiles").upsert(
+            {
+              id: verifiedUser.id,
+              email: verifiedEmail,
+              name: displayName,
+              onboarding_completed: false,
+              track: userTrack,
+              updated_at: new Date().toISOString(),
+            },
+            { onConflict: "id" }
+          );
         } catch {
           // ignore
         }
-      }
-
-      let resolvedUserId: string | undefined = existingProfile?.id;
-      if (!resolvedUserId && isSupabaseConfigured && supabase) {
-        try {
-          const { data: suData } = await supabase.auth.getUser();
-          if (suData?.user?.id) {
-            resolvedUserId = suData.user.id;
-          }
-        } catch {
-          // ignore
-        }
-      }
-
-      if (!resolvedUserId) {
-        resolvedUserId = "usr-" + cleanEmail.replace(/[^a-z0-9]/g, "_");
       }
 
       const authUser: AuthUser = {
-        id: resolvedUserId,
-        email: cleanEmail,
-        name: displayName.charAt(0).toUpperCase() + displayName.slice(1),
-        role: userRole,
+        id: verifiedUser.id,
+        email: verifiedEmail,
+        name: existingProfile?.name || displayName.charAt(0).toUpperCase() + displayName.slice(1),
+        role: dbRole,
         onboardingCompleted: isCompleted,
         track: userTrack,
-        createdAt: new Date().toISOString(),
+        createdAt: verifiedUser.created_at || new Date().toISOString(),
       };
 
       setStoredUser(authUser);
@@ -379,60 +348,35 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
     }
   };
 
-  // Google OAuth / Google Account Instant Access
+  // Google OAuth sign-in (strictly requires OAuth redirect from Supabase)
   const handleGoogleLogin = async () => {
     setErrorMessage("");
+
+    if (!isSupabaseConfigured || !supabase) {
+      setErrorMessage("Authentication service is unavailable. Please try again later.");
+      return;
+    }
+
     setLoading(true);
 
     try {
-      if (isSupabaseConfigured && supabase) {
-        const targetRoute = "/dashboard";
-        localStorage.setItem("skill2bills_target_after_auth", targetRoute);
+      const targetRoute = "/dashboard";
+      localStorage.setItem("skill2bills_target_after_auth", targetRoute);
 
-        const redirectUri = `${window.location.origin}${targetRoute}`;
-        const { data, error } = await supabase.auth.signInWithOAuth({
-          provider: "google",
-          options: {
-            redirectTo: redirectUri,
-          },
-        });
+      const redirectUri = `${window.location.origin}${targetRoute}`;
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: redirectUri,
+        },
+      });
 
-        if (!error && data?.url) {
-          window.location.href = data.url;
-          return;
-        }
+      if (error || !data?.url) {
+        setErrorMessage(error?.message || "Could not start Google sign-in. Please verify your OAuth configuration.");
+        return;
       }
 
-      // Fallback direct Google account sign-in
-      const candidateEmail = email.trim().toLowerCase() || "christianaboagye06@gmail.com";
-      const isDesignatedAdmin = ADMIN_EMAILS.includes(candidateEmail);
-
-      let resolvedId: string | undefined;
-      if (isSupabaseConfigured && supabase) {
-        try {
-          const { data: suData } = await supabase.auth.getUser();
-          if (suData?.user?.id) resolvedId = suData.user.id;
-        } catch {
-          // ignore
-        }
-      }
-      if (!resolvedId) {
-        resolvedId = "goog-" + candidateEmail.replace(/[^a-z0-9]/g, "_");
-      }
-
-      const authUser: AuthUser = {
-        id: resolvedId,
-        email: candidateEmail,
-        name: candidateEmail.split("@")[0],
-        role: isDesignatedAdmin ? "admin" : "student",
-        onboardingCompleted: isDesignatedAdmin ? true : false,
-        track: "ai-virtual-influencers",
-        createdAt: new Date().toISOString(),
-      };
-
-      setStoredUser(authUser);
-      await syncUserProgress(authUser);
-      navigate(getDestination(authUser), { replace: true });
+      window.location.href = data.url;
     } catch (err: any) {
       setErrorMessage(err?.message || "Google sign in failed. Please try again.");
     } finally {
@@ -544,7 +488,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
                   <path fill="#FBBC05" d="M5.6 14.8c-.2-.7-.4-1.5-.4-2.8s.2-2.1.4-2.8L1.9 6.3C.7 8.7 0 10.3 0 12s.7 3.3 1.9 5.7l3.7-2.9z" />
                   <path fill="#34A853" d="M12 23c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3 0-5.5-2.3-6.4-5.2L1.9 16c1.8 3.7 5.6 7 10.1 7z" />
                 </svg>
-                <span>Continue with Google (Instant Bypass)</span>
+                <span>Continue with Google (Instant Sign-In)</span>
               </button>
             </div>
           )}

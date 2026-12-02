@@ -14,7 +14,9 @@ interface DashboardPageProps {
 }
 
 export const DashboardPage: React.FC<DashboardPageProps> = ({ currentUser }) => {
-  usePageMeta("Student Dashboard", "Track your curriculum progress and continue learning.");
+  usePageMeta("Student Dashboard", "Track your curriculum progress and continue learning.", {
+    noIndex: true,
+  });
 
   const [completedLessonIds, setCompletedLessonIds] = useState<string[]>(() => {
     return getUserProgressCache().completedLessonIds;

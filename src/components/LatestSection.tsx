@@ -34,7 +34,7 @@ export const LatestSection: React.FC<LatestSectionProps> = ({ onSelectArticle, o
 
         {/* 3 Column Blog/Guide Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 lg:gap-8">
-          {BLOG_ARTICLES.map((article) => (
+          {BLOG_ARTICLES.slice(0, 3).map((article) => (
             <article
               key={article.id}
               onClick={() => onSelectArticle(article)}
@@ -46,6 +46,7 @@ export const LatestSection: React.FC<LatestSectionProps> = ({ onSelectArticle, o
                   <img
                     src={article.image}
                     alt={article.title}
+                    referrerPolicy="no-referrer"
                     className="w-full h-full object-cover object-center group-hover:scale-105 transition-transform duration-500"
                     loading="lazy"
                   />
@@ -53,6 +54,12 @@ export const LatestSection: React.FC<LatestSectionProps> = ({ onSelectArticle, o
 
                 {/* Card Content */}
                 <div className="p-6 sm:p-7">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-slate-500 mb-2">
+                    <span className="truncate max-w-[160px]">{article.category}</span>
+                    <span aria-hidden="true">·</span>
+                    <span className="shrink-0">{article.readTime}</span>
+                  </div>
+
                   {/* Title */}
                   <h3 className="text-slate-950 font-extrabold text-lg sm:text-xl leading-snug group-hover:text-black transition-colors line-clamp-3 mb-3">
                     {article.title}
