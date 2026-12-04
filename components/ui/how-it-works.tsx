@@ -3,6 +3,7 @@
 import React from "react";
 import { LazyMotion, domAnimation, m } from "framer-motion";
 import { ArrowUpRight } from "lucide-react";
+import { RevealBlock } from "../../src/components/ui/AnimatedText";
 
 export type ColorTheme = "lime" | "lilac" | "peach" | "orange" | "blue" | "purple";
 
@@ -285,7 +286,12 @@ export default function HowItWorks({
                 const position = positions[index % positions.length];
 
                 return (
-                  <div key={step.title} className="w-full flex justify-center">
+                  <RevealBlock
+                    key={step.title}
+                    trigger="scroll"
+                    delayMs={index * 110}
+                    className="w-full flex justify-center"
+                  >
                     <Card
                       number={`0${index + 1}`}
                       title={step.title}
@@ -298,7 +304,7 @@ export default function HowItWorks({
                       ctaText={step.ctaText || "View Track"}
                       image={step.image}
                     />
-                  </div>
+                  </RevealBlock>
                 );
               })}
             </div>

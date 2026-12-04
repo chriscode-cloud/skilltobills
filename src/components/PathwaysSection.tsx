@@ -1,6 +1,7 @@
 import React from "react";
 import HowItWorks, { Step, StepPosition } from "@/components/ui/how-it-works";
 import { COURSE_TRACKS, CourseTrack } from "../data/contentData";
+import { AnimatedWords } from "./ui/AnimatedText";
 
 interface PathwaysSectionProps {
   onSelectTrack: (track: CourseTrack) => void;
@@ -48,9 +49,15 @@ export const PathwaysSection: React.FC<PathwaysSectionProps> = ({ onSelectTrack 
       <div className="max-w-7xl mx-auto">
         {/* Section Heading */}
         <div className="text-center mb-8 sm:mb-12">
-          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-slate-950 mb-3">
-            Explore What You Can Build
-          </h2>
+          <AnimatedWords
+            as="h2"
+            trigger="scroll"
+            staggerMs={55}
+            text="Explore What You Can Build"
+            accentPhrase="You Can Build"
+            accentBarClassName="bg-[#D4F636]"
+            className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-slate-950 mb-3 text-balance"
+          />
         </div>
 
         {/* How-It-Works Component Integrated for Programmes */}

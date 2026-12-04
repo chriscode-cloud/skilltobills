@@ -80,3 +80,63 @@ html, body {
   animation-play-state: paused;
 }
 
+/* Kinetic typography & scroll reveal animations (GPU-composited) */
+@keyframes wordMaskRise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 105%, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes blockFadeRise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes highlightSweep {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+.animate-word-rise {
+  animation: wordMaskRise 0.68s cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+.animate-block-rise {
+  animation: blockFadeRise 0.7s cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+.animate-highlight-sweep {
+  transform-origin: left center;
+  animation: highlightSweep 0.75s cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-word-rise,
+  .animate-block-rise,
+  .animate-highlight-sweep,
+  .animate-telecast,
+  .animate-float-card {
+    animation: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+    transition: none !important;
+  }
+}

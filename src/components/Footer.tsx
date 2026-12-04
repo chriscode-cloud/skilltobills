@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Mail, CheckCircle2, AlertCircle, Loader2 } from "lucide-react";
 import { BrandLogo } from "./BrandLogo";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
+import { AnimatedWords, RevealBlock } from "./ui/AnimatedText";
 
 interface FooterProps {
   onSelectTrackById?: (id: string) => void;
@@ -137,12 +138,21 @@ export const Footer: React.FC<FooterProps> = ({ onBlogClick }) => {
 
         {/* Top Statement Header */}
         <div className="max-w-4xl mb-10 sm:mb-14 md:pr-56">
-          <p className="text-base sm:text-xl lg:text-2xl text-zinc-400 font-normal tracking-tight mb-2">
-            Practical skills — learn anywhere, build anytime.
-          </p>
-          <h2 className="text-3xl sm:text-5xl lg:text-[3.5rem] font-extrabold tracking-tight text-white leading-[1.08]">
-            Skills That Actually Pay
-          </h2>
+          <RevealBlock trigger="scroll" delayMs={0}>
+            <p className="text-base sm:text-xl lg:text-2xl text-zinc-400 font-normal tracking-tight mb-2">
+              Practical skills — learn anywhere, build anytime.
+            </p>
+          </RevealBlock>
+          <AnimatedWords
+            as="h2"
+            trigger="scroll"
+            baseDelayMs={80}
+            staggerMs={60}
+            text="Skills That Actually Pay"
+            accentPhrase="Actually Pay"
+            accentBarClassName="bg-[#D4F636]/25"
+            className="text-3xl sm:text-5xl lg:text-[3.5rem] font-extrabold tracking-tight text-white leading-[1.08]"
+          />
           {/* Mobile Social Row */}
           <div className="mt-6 md:hidden">{socialButtons}</div>
         </div>

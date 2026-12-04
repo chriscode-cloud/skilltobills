@@ -16,7 +16,6 @@ import {
 import { PublicShell } from "./components/navigation/PublicShell";
 import { AppShell } from "./components/navigation/AppShell";
 import { HeroSection } from "./components/HeroSection";
-import { WorthWatchingSection } from "./components/WorthWatchingSection";
 import { PathwaysSection } from "./components/PathwaysSection";
 import { TransformationSection } from "./components/TransformationSection";
 import { LatestSection } from "./components/LatestSection";
@@ -41,6 +40,7 @@ import { supabase, isSupabaseConfigured } from "./lib/supabase";
 import { usePageMeta } from "./hooks/usePageMeta";
 import { truncateMeta } from "./lib/seo";
 import { Loader2 } from "lucide-react";
+import { MotionConfig } from "framer-motion";
 
 // Vercel platform SDK stripped in compliance with migration constraints
 const Analytics = () => null;
@@ -106,7 +106,6 @@ const HomePage: React.FC<{ currentUser: AuthUser | null }> = ({ currentUser }) =
       <HeroSection
         onSignUpClick={() => navigate(currentUser ? "/dashboard" : "/signup")}
       />
-      <WorthWatchingSection />
       <PathwaysSection
         onSelectTrack={(track) => {
           const trackSlugMap: Record<string, string> = {
@@ -663,7 +662,7 @@ export function AppRoutes() {
   };
 
   return (
-    <>
+    <MotionConfig reducedMotion="user">
       <HashAndSessionManager setCurrentUser={setCurrentUser} setAuthChecked={setAuthChecked} />
 
       <Routes>
@@ -756,7 +755,7 @@ export function AppRoutes() {
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
       <Analytics />
-    </>
+    </MotionConfig>
   );
 }
 
