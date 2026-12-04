@@ -1,7 +1,6 @@
 import React from "react";
 import { Outlet, useNavigate } from "react-router-dom";
 import { TelecastHeader } from "../TelecastHeader";
-import { TopBar } from "../TopBar";
 import { Navbar } from "../Navbar";
 import { Footer } from "../Footer";
 import { AuthUser } from "../../lib/auth";
@@ -36,15 +35,7 @@ export const PublicShell: React.FC<PublicShellProps> = ({ currentUser, onLogout 
       {/* 1. Global Announcement / Telecast Ticker */}
       <TelecastHeader onExploreClick={handleExploreClick} />
 
-      {/* 2. Public TopBar */}
-      <TopBar
-        currentUser={currentUser}
-        onLoginClick={() => navigate("/login")}
-        onSignUpClick={() => navigate(currentUser ? "/dashboard" : "/signup")}
-        onLogout={onLogout}
-      />
-
-      {/* Main Navbar */}
+      {/* 2. Main Unified Header Navbar */}
       <Navbar
         currentUser={currentUser}
         onLoginClick={() => navigate("/login")}

@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
-import { ChevronDown, ChevronRight, ChevronUp, Menu, X, ArrowUpRight } from "lucide-react";
+import { Link } from "react-router-dom";
+import { ChevronDown, ChevronRight, ChevronUp, X, ArrowUpRight } from "lucide-react";
 import { COURSE_TRACKS, CourseTrack } from "../data/contentData";
 import { BrandLogo } from "./BrandLogo";
 import { AuthUser } from "../lib/auth";
@@ -15,6 +16,33 @@ interface NavbarProps {
   onBlogClick?: () => void;
 }
 
+const TRACK_ITEMS = [
+  {
+    id: "ai-influencer",
+    slug: "ai-virtual-influencers",
+    label: "AI & Virtual Influencers",
+    track: COURSE_TRACKS[0],
+  },
+  {
+    id: "content-creation",
+    slug: "content-clipping",
+    label: "Content Clipping",
+    track: COURSE_TRACKS[1],
+  },
+  {
+    id: "live-streaming",
+    slug: "live-streaming",
+    label: "Live Streaming & Gaming",
+    track: COURSE_TRACKS[2],
+  },
+  {
+    id: "youtube-automation",
+    slug: "youtube-automation",
+    label: "Faceless YouTube Automation",
+    track: COURSE_TRACKS[3],
+  },
+];
+
 export const Navbar: React.FC<NavbarProps> = ({
   onSelectTrack,
   onExploreClick,
@@ -28,224 +56,236 @@ export const Navbar: React.FC<NavbarProps> = ({
   const [programmesOpen, setProgrammesOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mobileProgrammesOpen, setMobileProgrammesOpen] = useState(false);
-  const [hoveredTrackId, setHoveredTrackId] = useState<string | null>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
         setProgrammesOpen(false);
-        setHoveredTrackId(null);
       }
     };
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  const TRACK_ITEMS = [
-    {
-      id: "ai-influencer",
-      label: "AI & Virtual Influencers",
-      track: COURSE_TRACKS[0],
-    },
-    {
-      id: "content-creation",
-      label: "Content Clipping",
-      track: COURSE_TRACKS[1],
-    },
-    {
-      id: "live-streaming",
-      label: "Live Streaming & Gaming",
-      track: COURSE_TRACKS[2],
-    },
-    {
-      id: "youtube-automation",
-      label: "Faceless YouTube Automation",
-      track: COURSE_TRACKS[3],
-    },
-  ];
-
   return (
-    <nav
+    <header
       id="main-navbar"
-      className="bg-[#000000] text-white sticky top-0 z-40 border-b border-white/10 shadow-sm transition-all"
+      className="bg-[#0A0A0C]/95 backdrop-blur-md text-white sticky top-0 z-40 border-b border-white/10 transition-all"
     >
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-10 lg:px-16 py-4 flex items-center justify-between">
-        {/* Left: Brand Logo & Tagline */}
-        <div className="flex items-center gap-3">
+      <div className="max-w-[1360px] mx-auto px-4 sm:px-8 lg:px-12 h-[72px] flex items-center justify-between gap-6">
+        {/* Left Zone: Brand Mark + Name */}
+        <button
+          type="button"
+          onClick={onHomeClick}
+          className="flex items-center gap-2.5 group cursor-pointer text-left shrink-0"
+        >
+          <BrandLogo className="w-8 h-8 sm:w-9 sm:h-9" />
+          <span className="text-lg sm:text-xl font-extrabold tracking-tight text-white whitespace-nowrap">
+            Skill<span className="text-[#D4F636]">2</span>Bills
+          </span>
+        </button>
+
+        {/* Center Zone: 4 Clean Single-Line Nav Links */}
+        <nav
+          aria-label="Primary navigation"
+          className="hidden lg:flex items-center gap-8 text-sm font-medium text-zinc-300"
+        >
           <button
             type="button"
-            onClick={onHomeClick}
-            className="flex items-center gap-3 group cursor-pointer text-left"
+            onClick={() => onExploreClick?.()}
+            className="hover:text-white transition-colors cursor-pointer whitespace-nowrap shrink-0 py-2"
           >
-            <BrandLogo className="w-9 h-9 sm:w-10 sm:h-10" />
-            <span className="text-xl sm:text-2xl font-extrabold tracking-tight text-white">
-              Skill<span className="text-[#D4F636]">2</span>Bills
-            </span>
+            Explore
           </button>
-        </div>
 
-        {/* Center/Right Desktop Navigation */}
-        <div className="hidden lg:flex items-center space-x-7 text-sm font-semibold text-white">
-          {/* Pathways / Programmes dropdown matching the reference visual style */}
+          {/* Programmes Dropdown */}
           <div
             className="relative"
             ref={dropdownRef}
             onMouseEnter={() => setProgrammesOpen(true)}
-            onMouseLeave={() => {
-              setProgrammesOpen(false);
-              setHoveredTrackId(null);
-            }}
+            onMouseLeave={() => setProgrammesOpen(false)}
           >
             <button
               type="button"
-              onClick={() => {
-                setProgrammesOpen(!programmesOpen);
-                if (programmesOpen) setHoveredTrackId(null);
-              }}
-              className={`relative flex items-center gap-1.5 transition-colors py-2 cursor-pointer font-medium ${
-                programmesOpen ? "text-[#D4F636]" : "text-white hover:text-[#D4F636]"
+              onClick={() => setProgrammesOpen((prev) => !prev)}
+              aria-expanded={programmesOpen}
+              className={`relative flex items-center gap-1.5 transition-colors py-2 cursor-pointer whitespace-nowrap shrink-0 ${
+                programmesOpen ? "text-[#D4F636]" : "text-zinc-300 hover:text-white"
               }`}
             >
               <span>Programmes</span>
               {programmesOpen ? (
                 <ChevronUp className="w-4 h-4 text-[#D4F636]" />
               ) : (
-                <ChevronDown className="w-4 h-4 text-slate-400" />
+                <ChevronDown className="w-4 h-4 text-zinc-400" />
               )}
-              {/* Active bottom indicator line matching the screenshot style */}
               {programmesOpen && (
-                <span className="absolute -bottom-[17px] left-0 right-0 h-[3px] bg-[#D4F636] z-50 rounded-t-sm" />
+                <span className="absolute -bottom-[17px] left-0 right-0 h-[2px] bg-[#D4F636] rounded-t-sm" />
               )}
             </button>
 
             {programmesOpen && (
-              <div
-                className="absolute left-0 top-full mt-4 w-80 bg-white rounded-2xl shadow-2xl border border-slate-200/90 z-50 text-slate-900 animate-in fade-in zoom-in-95 duration-150 overflow-hidden"
-              >
-                {/* Top item: All Pathways / All Programmes */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    onExploreClick();
-                    setProgrammesOpen(false);
-                  }}
-                  className="w-full text-left px-6 py-4 text-slate-900 font-medium text-[15px] hover:bg-slate-50 transition-colors border-b border-slate-200/80 flex items-center justify-between cursor-pointer group"
-                >
-                  <span>All Programmes</span>
-                </button>
+              <div className="absolute left-1/2 -translate-x-1/2 top-full pt-3 z-50">
+                <div className="w-80 bg-white rounded-2xl shadow-2xl border border-slate-200/90 text-slate-900 overflow-hidden">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onExploreClick?.();
+                      setProgrammesOpen(false);
+                    }}
+                    className="w-full text-left px-6 py-4 text-slate-900 font-semibold text-[15px] hover:bg-slate-50 transition-colors border-b border-slate-200/80 flex items-center justify-between cursor-pointer group"
+                  >
+                    <span>All Programmes</span>
+                    <ArrowUpRight className="w-4 h-4 text-slate-400 group-hover:text-black transition-colors" />
+                  </button>
 
-                {/* Section label: EXPLORE BY TRACK */}
-                <div className="px-6 pt-4 pb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                  EXPLORE BY TRACK
-                </div>
+                  <div className="px-6 pt-4 pb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                    Explore by Track
+                  </div>
 
-                {/* Track List matching screenshot layout with clean text and right chevrons */}
-                <div className="pb-3">
-                  {TRACK_ITEMS.map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => {
-                        onSelectTrack(item.track);
-                        setProgrammesOpen(false);
-                      }}
-                      className="w-full flex items-center justify-between px-6 py-3 text-[14px] font-medium transition-colors cursor-pointer text-left text-slate-700 hover:text-black hover:bg-slate-50 group"
-                    >
-                      <span className="truncate pr-2">{item.label}</span>
-                      <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-black group-hover:translate-x-0.5 transition-all shrink-0" />
-                    </button>
-                  ))}
+                  <div className="pb-3">
+                    {TRACK_ITEMS.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => {
+                          onSelectTrack(item.slug);
+                          setProgrammesOpen(false);
+                        }}
+                        className="w-full flex items-center justify-between px-6 py-3 text-[14px] font-medium transition-colors cursor-pointer text-left text-slate-700 hover:text-black hover:bg-slate-50 group"
+                      >
+                        <span className="truncate pr-2">{item.label}</span>
+                        <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-black group-hover:translate-x-0.5 transition-all shrink-0" />
+                      </button>
+                    ))}
+                  </div>
                 </div>
               </div>
             )}
           </div>
 
-          <div className="w-[1px] h-5 bg-white/20"></div>
-
           <button
             type="button"
-            onClick={() => onSelectTrack(COURSE_TRACKS[0])}
-            className="hover:text-[#D4F636] transition-colors cursor-pointer font-medium text-white"
+            onClick={() => onBlogClick?.()}
+            className="hover:text-white transition-colors cursor-pointer whitespace-nowrap shrink-0 py-2"
           >
-            AI Influencer
+            Blog
           </button>
 
-          <button
-            type="button"
-            onClick={() => onSelectTrack(COURSE_TRACKS[1])}
-            className="hover:text-[#D4F636] transition-colors cursor-pointer font-medium text-white"
+          <Link
+            to="/support"
+            className="hover:text-white transition-colors whitespace-nowrap shrink-0 py-2"
           >
-            Content Clipping
-          </button>
+            Support
+          </Link>
+        </nav>
 
+        {/* Right Zone: Dual Pill Actions + Mobile Minimal Menu Toggle */}
+        <div className="flex items-center gap-3 shrink-0">
+          {currentUser ? (
+            <>
+              <button
+                type="button"
+                onClick={onLogout}
+                className="hidden sm:inline-flex items-center justify-center border border-white/25 hover:border-white/50 text-white text-sm font-medium px-5 py-2 rounded-full transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              >
+                Log Out
+              </button>
+              <button
+                type="button"
+                onClick={onSignUpClick}
+                className="hidden sm:inline-flex items-center justify-center bg-[#D4F636] hover:bg-[#c2e42b] text-black text-sm font-bold px-5 py-2 rounded-full transition-colors cursor-pointer whitespace-nowrap shrink-0 shadow-sm"
+              >
+                Dashboard
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={onLoginClick}
+                className="hidden sm:inline-flex items-center justify-center border border-white/25 hover:border-white/50 text-white text-sm font-medium px-5 py-2 rounded-full transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              >
+                Log In
+              </button>
+              <button
+                type="button"
+                onClick={onSignUpClick}
+                className="hidden sm:inline-flex items-center justify-center bg-[#D4F636] hover:bg-[#c2e42b] text-black text-sm font-bold px-5 py-2 rounded-full transition-colors cursor-pointer whitespace-nowrap shrink-0 shadow-sm"
+              >
+                Join for Free
+              </button>
+            </>
+          )}
+
+          {/* Clean two-line minimal mobile drawer toggle */}
           <button
             type="button"
-            onClick={() => onSelectTrack(COURSE_TRACKS[2])}
-            className="hover:text-[#D4F636] transition-colors cursor-pointer font-medium text-white"
-          >
-            Live Streaming
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onExploreClick?.()}
-            className="bg-[#D4F636] hover:bg-[#c2e42b] text-black font-bold text-xs tracking-wider uppercase px-5 py-2.5 rounded-full transition-all duration-200 cursor-pointer ml-2 shadow-sm"
-          >
-            Explore Programmes
-          </button>
-
-          <button
-            type="button"
-            onClick={onLoginClick}
-            className="bg-zinc-900 hover:bg-zinc-800 text-white border border-zinc-700 font-bold text-xs tracking-wider uppercase px-4 py-2.5 rounded-full transition-all cursor-pointer"
-          >
-            Sign In
-          </button>
-        </div>
-
-        {/* Mobile Hamburger toggle */}
-        <div className="lg:hidden flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="p-2 text-white hover:text-[#D4F636] focus:outline-none cursor-pointer"
+            onClick={() => setMobileMenuOpen((prev) => !prev)}
+            className="lg:hidden p-2 text-white hover:text-[#D4F636] focus:outline-none cursor-pointer"
             aria-label="Toggle navigation menu"
+            aria-expanded={mobileMenuOpen}
           >
-            {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+            {mobileMenuOpen ? (
+              <X className="w-6 h-6" />
+            ) : (
+              <svg
+                className="w-6 h-6"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
+                <line x1="4" y1="9" x2="20" y2="9" />
+                <line x1="4" y1="15" x2="20" y2="15" />
+              </svg>
+            )}
           </button>
         </div>
       </div>
 
       {/* Mobile Drawer Menu */}
       {mobileMenuOpen && (
-        <div className="lg:hidden bg-[#000000] border-t border-white/15 px-6 py-6 space-y-5 shadow-xl animate-fade-in text-white">
-          <div className="space-y-4 text-sm font-medium text-slate-300">
-            {/* Collapsible Programmes option */}
-            <div className="border-b border-white/10 pb-3">
+        <div className="lg:hidden bg-[#0A0A0C] border-t border-white/10 px-6 py-6 space-y-5 shadow-xl text-white">
+          <div className="space-y-4 text-sm font-medium text-zinc-300">
+            <button
+              type="button"
+              onClick={() => {
+                onExploreClick?.();
+                setMobileMenuOpen(false);
+              }}
+              className="block w-full text-left py-1 text-white hover:text-[#D4F636] font-semibold cursor-pointer"
+            >
+              Explore
+            </button>
+
+            <div className="border-y border-white/10 py-3">
               <button
                 type="button"
-                onClick={() => setMobileProgrammesOpen(!mobileProgrammesOpen)}
-                className="w-full flex items-center justify-between py-1 text-left text-slate-100 hover:text-[#D4F636] font-semibold transition-colors cursor-pointer"
+                onClick={() => setMobileProgrammesOpen((prev) => !prev)}
+                className="w-full flex items-center justify-between py-1 text-left text-white hover:text-[#D4F636] font-semibold transition-colors cursor-pointer"
               >
                 <span>Programmes</span>
                 {mobileProgrammesOpen ? (
                   <ChevronUp className="w-4 h-4 text-[#D4F636]" />
                 ) : (
-                  <ChevronDown className="w-4 h-4 text-slate-400" />
+                  <ChevronDown className="w-4 h-4 text-zinc-400" />
                 )}
               </button>
 
               {mobileProgrammesOpen && (
-                <div className="mt-2.5 bg-white text-slate-900 rounded-2xl p-4.5 space-y-3.5 shadow-lg border border-slate-200/50 animate-in fade-in slide-in-from-top-2 duration-200">
+                <div className="mt-2.5 bg-white text-slate-900 rounded-2xl p-4 space-y-3 shadow-lg border border-slate-200/50">
                   <button
                     type="button"
                     onClick={() => {
-                      onExploreClick();
+                      onExploreClick?.();
                       setMobileMenuOpen(false);
                       setMobileProgrammesOpen(false);
                     }}
-                    className="flex items-center justify-between w-full text-left py-1 text-slate-700 hover:text-black text-xs sm:text-sm font-semibold cursor-pointer group"
+                    className="flex items-center justify-between w-full text-left py-1 text-slate-900 hover:text-black text-xs sm:text-sm font-semibold cursor-pointer group"
                   >
                     <span>All Programmes</span>
                     <ArrowUpRight className="w-4 h-4 text-slate-400 group-hover:text-black" />
@@ -255,11 +295,11 @@ export const Navbar: React.FC<NavbarProps> = ({
                       key={item.id}
                       type="button"
                       onClick={() => {
-                        onSelectTrack(item.track);
+                        onSelectTrack(item.slug);
                         setMobileMenuOpen(false);
                         setMobileProgrammesOpen(false);
                       }}
-                      className="flex items-center justify-between w-full text-left py-1 text-slate-700 hover:text-black text-xs sm:text-sm font-semibold cursor-pointer group"
+                      className="flex items-center justify-between w-full text-left py-1 text-slate-700 hover:text-black text-xs sm:text-sm font-medium cursor-pointer group"
                     >
                       <span>{item.label}</span>
                       <ChevronRight className="w-4 h-4 text-slate-400 group-hover:text-black" />
@@ -269,39 +309,85 @@ export const Navbar: React.FC<NavbarProps> = ({
               )}
             </div>
 
-            <a
-              href="#subscribe-banner"
+            <button
+              type="button"
+              onClick={() => {
+                onBlogClick?.();
+                setMobileMenuOpen(false);
+              }}
+              className="block w-full text-left py-1 text-white hover:text-[#D4F636] font-semibold cursor-pointer"
+            >
+              Blog
+            </button>
+
+            <Link
+              to="/support"
               onClick={() => setMobileMenuOpen(false)}
-              className="block py-1 hover:text-[#D4F636] text-slate-100 font-semibold cursor-pointer"
+              className="block py-1 text-white hover:text-[#D4F636] font-semibold"
+            >
+              Support
+            </Link>
+
+            <a
+              href="#footer"
+              onClick={() => setMobileMenuOpen(false)}
+              className="block py-1 text-zinc-400 hover:text-[#D4F636] font-medium"
             >
               Newsletter &amp; Updates
             </a>
           </div>
 
-          <div className="pt-2 flex flex-col gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                onExploreClick();
-                setMobileMenuOpen(false);
-              }}
-              className="w-full bg-[#D4F636] text-black font-bold py-3 rounded-full text-center text-sm shadow-md hover:bg-[#c2e42b]"
-            >
-              Explore All Creator Programmes
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                onLoginClick();
-                setMobileMenuOpen(false);
-              }}
-              className="w-full bg-zinc-900 hover:bg-zinc-800 text-white border border-zinc-700 font-bold py-3 rounded-full text-center text-sm shadow-md transition-colors"
-            >
-              Sign In
-            </button>
+          <div className="pt-2 flex flex-col gap-2.5">
+            {currentUser ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onSignUpClick?.();
+                    setMobileMenuOpen(false);
+                  }}
+                  className="w-full bg-[#D4F636] hover:bg-[#c2e42b] text-black font-bold py-3 rounded-full text-center text-sm transition-colors cursor-pointer"
+                >
+                  Dashboard
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onLogout?.();
+                    setMobileMenuOpen(false);
+                  }}
+                  className="w-full border border-white/25 hover:border-white/50 text-white font-semibold py-3 rounded-full text-center text-sm transition-colors cursor-pointer"
+                >
+                  Log Out
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onSignUpClick?.();
+                    setMobileMenuOpen(false);
+                  }}
+                  className="w-full bg-[#D4F636] hover:bg-[#c2e42b] text-black font-bold py-3 rounded-full text-center text-sm transition-colors cursor-pointer"
+                >
+                  Join for Free
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onLoginClick?.();
+                    setMobileMenuOpen(false);
+                  }}
+                  className="w-full border border-white/25 hover:border-white/50 text-white font-semibold py-3 rounded-full text-center text-sm transition-colors cursor-pointer"
+                >
+                  Log In
+                </button>
+              </>
+            )}
           </div>
         </div>
       )}
-    </nav>
+    </header>
   );
 };

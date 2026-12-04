@@ -20,7 +20,6 @@ import { WorthWatchingSection } from "./components/WorthWatchingSection";
 import { PathwaysSection } from "./components/PathwaysSection";
 import { TransformationSection } from "./components/TransformationSection";
 import { LatestSection } from "./components/LatestSection";
-import { SubscribeBanner } from "./components/SubscribeBanner";
 import { ProgramPage } from "./components/ProgramPage";
 import { BlogPage } from "./components/BlogPage";
 import { SupportPage } from "./components/pages/SupportPage";
@@ -125,7 +124,6 @@ const HomePage: React.FC<{ currentUser: AuthUser | null }> = ({ currentUser }) =
         onSelectArticle={(article) => navigate(`/blog/${article.id}`)}
         onVisitBlog={() => navigate("/blog")}
       />
-      <SubscribeBanner />
     </>
   );
 };

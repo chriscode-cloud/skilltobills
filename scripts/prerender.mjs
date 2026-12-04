@@ -123,8 +123,24 @@ async function runPrerender() {
 
   for (const routePath of PUBLIC_PRERENDER_PATHS) {
     const { html, seo, structuredDataJson } = renderRoute(routePath);
+
+    // React 19 renderToString prepends <link rel="preload" .../> tags inside the subtree
+    // when rendering only #root; hoist them cleanly into <head> instead of leaving them in #root.
+    const hoistedPreloads = [];
+    const cleanedHtml = html.replace(/<link\s+rel="preload"[^>]*\/?>/gi, (tag) => {
+      const hrefMatch = tag.match(/href="([^"]+)"/i);
+      const href = hrefMatch?.[1] || "";
+      if (href && !baseTemplate.includes(`href="${href}"`) && !hoistedPreloads.some((t) => t.includes(`href="${href}"`))) {
+        hoistedPreloads.push(tag.replace(/referrerPolicy=/gi, "referrerpolicy="));
+      }
+      return "";
+    });
+
     let pageHtml = injectHeadMetadata(baseTemplate, seo, structuredDataJson);
-    pageHtml = pageHtml.replace('<div id="root"></div>', `<div id="root">${html}</div>`);
+    if (hoistedPreloads.length > 0) {
+      pageHtml = pageHtml.replace("</head>", `    ${hoistedPreloads.join("\n    ")}\n  </head>`);
+    }
+    pageHtml = pageHtml.replace('<div id="root"></div>', `<div id="root">${cleanedHtml}</div>`);
 
     const targetFile =
       routePath === "/"

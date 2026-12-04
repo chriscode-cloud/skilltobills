@@ -11,7 +11,7 @@ export const LatestSection: React.FC<LatestSectionProps> = ({ onSelectArticle, o
   return (
     <section
       id="the-latest"
-      className="bg-[#F7F7F5] pt-20 sm:pt-28 pb-24 sm:pb-32 px-4 sm:px-8 lg:px-16"
+      className="bg-[#F7F7F5] pt-20 sm:pt-28 pb-12 sm:pb-16 px-4 sm:px-8 lg:px-16"
     >
       <div className="max-w-7xl mx-auto">
         {/* Header Row */}
