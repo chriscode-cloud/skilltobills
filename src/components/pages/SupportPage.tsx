@@ -39,7 +39,7 @@ export const SupportPage: React.FC<SupportPageProps> = ({ currentUser }) => {
     },
     {
       q: "Do you guarantee brand deals, income, or job placement?",
-      a: "No. Skill2Bills provides practical skills education, tool stack guides, and structured project briefs. Outcomes depend on individual dedication, quality of portfolio work, and market conditions.",
+      a: "No. Pathivo provides practical skills education, tool stack guides, and structured project briefs. Outcomes depend on individual dedication, quality of portfolio work, and market conditions.",
     },
   ];
 

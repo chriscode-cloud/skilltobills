@@ -95,8 +95,8 @@ const RedirectIfAuth: React.FC<{
 // --- Landing Page View ---
 const HomePage: React.FC<{ currentUser: AuthUser | null }> = ({ currentUser }) => {
   usePageMeta(
-    "Skill2Bills – Creator Economy Skills & Digital Income",
-    "Master AI influencers, content clipping, live streaming, and faceless YouTube workflows with hands-on creator playbooks on Skill2Bills.",
+    "Pathivo – Creator Economy Skills & Digital Income",
+    "Master AI influencers, content clipping, live streaming, and faceless YouTube workflows with hands-on creator playbooks on Pathivo.",
     { canonicalPath: "/" }
   );
   const navigate = useNavigate();
@@ -144,14 +144,14 @@ const ProgramPageWrapper: React.FC<{ currentUser: AuthUser | null }> = ({ curren
   const trackId = (slug && slugTrackMap[slug]) || slug || "ai-influencer";
   const track = COURSE_TRACKS.find((t) => t.id === trackId) || COURSE_TRACKS[0];
 
-  usePageMeta(`${track.title} | Skill2Bills`, truncateMeta(track.description), {
+  usePageMeta(`${track.title} | Pathivo`, truncateMeta(track.description), {
     canonicalPath: `/programmes/${slug || "ai-virtual-influencers"}`,
     ogImage: track.image,
   });
 
   const handleEnroll = async (title: string) => {
     if (!currentUser) {
-      sessionStorage.setItem("skill2bills_redirect", `/learn/${slug || "ai-virtual-influencers"}`);
+      sessionStorage.setItem("pathivo_redirect", `/learn/${slug || "ai-virtual-influencers"}`);
       navigate("/signup");
       return;
     }
@@ -188,10 +188,10 @@ const BlogPageWrapper: React.FC = () => {
 
   const selectedArticle = slug ? BLOG_ARTICLES.find((a) => a.id === slug) || null : null;
   usePageMeta(
-    selectedArticle ? `${selectedArticle.title} | Skill2Bills` : "The Latest – Creator Playbooks & Insights | Skill2Bills",
+    selectedArticle ? `${selectedArticle.title} | Pathivo` : "The Latest – Creator Playbooks & Insights | Pathivo",
     selectedArticle
       ? truncateMeta(selectedArticle.summary)
-      : "Field notes, creator economy case studies, AI influencer workflows, and actionable growth systems from Skill2Bills.",
+      : "Field notes, creator economy case studies, AI influencer workflows, and actionable growth systems from Pathivo.",
     {
       canonicalPath: selectedArticle ? `/blog/${selectedArticle.id}` : "/blog",
       ogType: selectedArticle ? "article" : "website",
@@ -288,7 +288,7 @@ function HashAndSessionManager({
           if (errorDesc) {
             console.warn("Auth redirect error encountered:", errorDesc);
             window.history.replaceState(null, "", window.location.pathname);
-            sessionStorage.setItem("skill2bills_auth_error", errorDesc);
+            sessionStorage.setItem("pathivo_auth_error", errorDesc);
             setAuthChecked(true);
             navigate("/login", { replace: true });
             return;
@@ -347,7 +347,7 @@ function HashAndSessionManager({
         clearStoredUser();
         setCurrentUser(null);
         setAuthChecked(true);
-        sessionStorage.setItem("skill2bills_auth_error", "Invalid or expired authentication link.");
+        sessionStorage.setItem("pathivo_auth_error", "Invalid or expired authentication link.");
         navigate("/login", { replace: true });
         return;
       }
@@ -446,7 +446,7 @@ export function AppRoutes() {
     const handleAuthChanged = () => {
       setCurrentUser(getStoredUser());
     };
-    window.addEventListener("skill2bills_auth_changed", handleAuthChanged);
+    window.addEventListener("pathivo_auth_changed", handleAuthChanged);
 
     let authUnsubscribe: (() => void) | undefined;
     let isMounted = true;
@@ -605,6 +605,7 @@ export function AppRoutes() {
               window.history.replaceState(null, "", window.location.pathname);
             }
 
+            localStorage.removeItem("pathivo_target_after_auth");
             localStorage.removeItem("skill2bills_target_after_auth");
 
             if (!isCompleted && userRole !== "admin") {
@@ -630,7 +631,7 @@ export function AppRoutes() {
 
     return () => {
       isMounted = false;
-      window.removeEventListener("skill2bills_auth_changed", handleAuthChanged);
+      window.removeEventListener("pathivo_auth_changed", handleAuthChanged);
       if (authUnsubscribe) authUnsubscribe();
     };
   }, []);

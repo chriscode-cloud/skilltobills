@@ -36,9 +36,9 @@ export const LearnerFeedbackPopup: React.FC<LearnerFeedbackPopupProps> = ({
   isOpen,
   onClose,
   trackSlug = "ai-virtual-influencers",
-  trackTitle = "Skill2Bills Creator Academy",
+  trackTitle = "Pathivo Creator Academy",
   completedCount = 2,
-  userEmail = "creator@skill2bills.com",
+  userEmail = "creator@pathivo.com",
   onFeedbackSubmitted,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -128,14 +128,14 @@ export const LearnerFeedbackPopup: React.FC<LearnerFeedbackPopupProps> = ({
     };
 
     try {
-      localStorage.setItem(`skill2bills_feedback_${trackSlug}`, JSON.stringify(feedbackPayload));
-      localStorage.setItem("skill2bills_feedback_submitted_v2", "true");
+      localStorage.setItem(`pathivo_feedback_${trackSlug}`, JSON.stringify(feedbackPayload));
+      localStorage.setItem("pathivo_feedback_submitted_v2", "true");
 
-      const allSaved = localStorage.getItem("skill2bills_all_feedbacks");
+      const allSaved = localStorage.getItem("pathivo_all_feedbacks");
       const list = allSaved ? JSON.parse(allSaved) : [];
       list.push(feedbackPayload);
-      localStorage.setItem("skill2bills_all_feedbacks", JSON.stringify(list));
-      window.dispatchEvent(new CustomEvent("skill2bills_feedback_updated"));
+      localStorage.setItem("pathivo_all_feedbacks", JSON.stringify(list));
+      window.dispatchEvent(new CustomEvent("pathivo_feedback_updated"));
     } catch (err) {
       console.warn("Could not write feedback to localStorage:", err);
     }
@@ -194,7 +194,7 @@ export const LearnerFeedbackPopup: React.FC<LearnerFeedbackPopupProps> = ({
                 <Sparkles className="w-4 h-4" />
               </div>
               <DialogTitle className="text-sm sm:text-base font-extrabold text-white tracking-tight">
-                Help Us Improve Skill2Bills
+                Help Us Improve Pathivo
               </DialogTitle>
             </div>
             <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#D4F636] bg-[#D4F636]/10 px-2.5 py-1 rounded-full border border-[#D4F636]/20">

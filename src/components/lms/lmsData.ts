@@ -578,7 +578,7 @@ Strategic Rule: Quality over quantity. A tight, curated 6-video portfolio closes
             videoUrl: "M7lc1UVf-VE",
             orderIndex: 1,
             bodyContent: `Core Concept Overview
-Welcome to the official Skill2Bills Content Clipping pathway. In this curriculum, we ignore outdated YouTube video editing theories and focus strictly on 2026 high-retention short-form pipelines that convert views into affiliate dollars and client retainers.
+Welcome to the official Pathivo Content Clipping pathway. In this curriculum, we ignore outdated YouTube video editing theories and focus strictly on 2026 high-retention short-form pipelines that convert views into affiliate dollars and client retainers.
 
 Key Takeaways & Chapter Breakdown
 
@@ -654,7 +654,7 @@ Key Takeaways & Chapter Breakdown
 
 Strategic Rule: Technical fidelity matters. Clean exports prevent platform compression blur.`,
             resources: [
-              { name: "Skill2Bills CapCut Color Preset (.cube)", type: "download", url: "#" },
+              { name: "Pathivo CapCut Color Preset (.cube)", type: "download", url: "#" },
               { name: "Dynamic Subtitle Font Bundle", type: "download", url: "#" }
             ]
           }

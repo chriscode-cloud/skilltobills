@@ -82,7 +82,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         >
           <BrandLogo className="w-8 h-8 sm:w-9 sm:h-9" />
           <span className="text-lg sm:text-xl font-extrabold tracking-tight text-white whitespace-nowrap">
-            Skill<span className="text-[#D4F636]">2</span>Bills
+            Path<span className="text-[#D4F636]">ivo</span>
           </span>
         </button>
 

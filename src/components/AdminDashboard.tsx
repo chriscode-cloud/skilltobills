@@ -156,8 +156,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToWebsite 
       fetchLearnerActivity(selectedPathway, true);
     };
 
-    window.addEventListener("skill2bills_activity_updated", handleActivityUpdated);
-    window.addEventListener("skill2bills_profile_updated", handleActivityUpdated);
+    window.addEventListener("pathivo_activity_updated", handleActivityUpdated);
+    window.addEventListener("pathivo_profile_updated", handleActivityUpdated);
 
     // Auto-refresh learner metrics every 5 seconds to ensure live sync
     const activityPoll = setInterval(() => {
@@ -165,8 +165,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToWebsite 
     }, 5000);
 
     return () => {
-      window.removeEventListener("skill2bills_activity_updated", handleActivityUpdated);
-      window.removeEventListener("skill2bills_profile_updated", handleActivityUpdated);
+      window.removeEventListener("pathivo_activity_updated", handleActivityUpdated);
+      window.removeEventListener("pathivo_profile_updated", handleActivityUpdated);
       clearInterval(activityPoll);
     };
   }, [selectedPathway]);
@@ -283,7 +283,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToWebsite 
     const csvContent = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
     downloadCsvBlob(
       csvContent,
-      `skill2bills_${selectedPathway}_learner_activity_${new Date().toISOString().split("T")[0]}.csv`
+      `pathivo_${selectedPathway}_learner_activity_${new Date().toISOString().split("T")[0]}.csv`
     );
     triggerNotice(`Exported ${filteredLearnerActivity.length} learner records to CSV`);
   };
@@ -321,8 +321,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToWebsite 
       fetchProfiles(false);
       fetchLearnerActivity(selectedPathway, true);
     };
-    window.addEventListener("skill2bills_profile_updated", handleLocalUpdate);
-    window.addEventListener("skill2bills_auth_changed", handleLocalUpdate);
+    window.addEventListener("pathivo_profile_updated", handleLocalUpdate);
+    window.addEventListener("pathivo_auth_changed", handleLocalUpdate);
     window.addEventListener("storage", handleLocalUpdate);
 
     // 3. Fast auto-poll fallback (every 3.5s) to guarantee instant updates
@@ -334,8 +334,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToWebsite 
       if (channel && supabase) {
         supabase.removeChannel(channel);
       }
-      window.removeEventListener("skill2bills_profile_updated", handleLocalUpdate);
-      window.removeEventListener("skill2bills_auth_changed", handleLocalUpdate);
+      window.removeEventListener("pathivo_profile_updated", handleLocalUpdate);
+      window.removeEventListener("pathivo_auth_changed", handleLocalUpdate);
       window.removeEventListener("storage", handleLocalUpdate);
       clearInterval(pollTimer);
     };
@@ -423,7 +423,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToWebsite 
     const csvContent = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
     downloadCsvBlob(
       csvContent,
-      `skill2bills-pilot-leads-${new Date().toISOString().split("T")[0]}.csv`
+      `pathivo-pilot-leads-${new Date().toISOString().split("T")[0]}.csv`
     );
     triggerNotice(`Exported ${profiles.length} leads to CSV`);
   };
@@ -499,6 +499,10 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToWebsite 
   // Clear any legacy local roster caches safely (does not touch live Supabase records)
   const handleClearLocalRoster = () => {
     try {
+      localStorage.removeItem("pathivo_creator_leads");
+      localStorage.removeItem("pathivo_creator_profile");
+      localStorage.removeItem("pathivo_registered_emails");
+      localStorage.removeItem("pathivo_all_learner_progress");
       localStorage.removeItem("skill2bill_creator_leads");
       localStorage.removeItem("skill2bill_creator_profile");
       localStorage.removeItem("skill2bills_registered_emails");
@@ -1155,11 +1159,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToWebsite 
           <div className="flex md:flex-col items-center gap-6">
             <button
               onClick={onBackToWebsite}
-              title="Return to Skill2Bills Website"
+              title="Return to Pathivo Website"
               className="group relative cursor-pointer"
             >
               <BrandLogo className="w-10 h-10 rounded-2xl shadow-lg group-hover:scale-105 transition-transform" />
-              <span className="sr-only">Skill2Bills</span>
+              <span className="sr-only">Pathivo</span>
             </button>
 
             {/* Nav Icon List */}
@@ -1667,7 +1671,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToWebsite 
                       Creator Leads &amp; Email Roster
                     </h2>
                     <p className="text-xs text-slate-500 mt-0.5">
-                      Showing real users who completed the Skill2Bills Launchpad onboarding
+                      Showing real users who completed the Pathivo Launchpad onboarding
                     </p>
                   </div>
 
@@ -2022,7 +2026,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToWebsite 
                         const csvContent = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
                         downloadCsvBlob(
                           csvContent,
-                          `skill2bills-learner-feedback-${new Date().toISOString().split("T")[0]}.csv`
+                          `pathivo-learner-feedback-${new Date().toISOString().split("T")[0]}.csv`
                         );
                         triggerNotice(`Exported ${feedbacks.length} feedback responses to CSV`);
                       }}
@@ -2117,7 +2121,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToWebsite 
 
                             <td className="py-4 px-3">
                               <span className="text-slate-800 font-semibold truncate block max-w-[180px]">
-                                {fb.track_title || fb.track_slug || "Skill2Bills"}
+                                {fb.track_title || fb.track_slug || "Pathivo"}
                               </span>
                               <span className="text-[10px] text-slate-500">
                                 Completed: {fb.metadata?.completedCount ?? (fb as any).completed_count ?? (fb as any).completedCount ?? "—"} lessons
@@ -2325,7 +2329,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToWebsite 
                             Save Credentials &amp; Reload
                           </button>
 
-                          {Boolean(localStorage.getItem("skill2bills_supabase_url")) && (
+                          {Boolean(localStorage.getItem("pathivo_supabase_url")) && (
                             <button
                               type="button"
                               onClick={() => {

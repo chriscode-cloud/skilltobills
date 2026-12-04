@@ -6,7 +6,7 @@ import { build } from "vite";
 const rootDir = process.cwd();
 const distDir = path.join(rootDir, "dist");
 const ssrOutDir = path.join(rootDir, ".ssr-prerender");
-const siteUrl = (process.env.VITE_SITE_URL || "https://skill2bills.vercel.app").replace(/\/+$/, "");
+const siteUrl = (process.env.VITE_SITE_URL || "https://pathivo.com").replace(/\/+$/, "");
 
 function escapeHtmlAttr(value) {
   return String(value)

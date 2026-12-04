@@ -4,8 +4,8 @@ import { Lesson } from "../components/lms/types";
 import { AuthUser } from "./auth";
 import { getLessonPathway } from "./superbase/courses";
 
-export const STORAGE_KEY_PROGRESS = "skill2bills_lms_progress_v2";
-export const EVENT_PROGRESS_SYNCED = "skill2bills_progress_synced";
+export const STORAGE_KEY_PROGRESS = "pathivo_lms_progress_v2";
+export const EVENT_PROGRESS_SYNCED = "pathivo_progress_synced";
 export const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export interface ProgressCacheData {
@@ -212,7 +212,7 @@ export async function syncUserProgress(
 
   localKeysToCheck.forEach((uid) => {
     try {
-      const userKey = `skill2bills_user_progress_${uid}`;
+      const userKey = `pathivo_user_progress_${uid}`;
       const raw = localStorage.getItem(userKey);
       if (raw) {
         const parsed = JSON.parse(raw);
@@ -270,7 +270,7 @@ export async function syncUserProgress(
     localStorage.setItem(STORAGE_KEY_PROGRESS, JSON.stringify(payloadToCache));
 
     localKeysToCheck.forEach((uid) => {
-      const userKey = `skill2bills_user_progress_${uid}`;
+      const userKey = `pathivo_user_progress_${uid}`;
       const existingRaw = localStorage.getItem(userKey);
       const existing = existingRaw ? JSON.parse(existingRaw) : {};
       unionCompleted.forEach((lid) => {

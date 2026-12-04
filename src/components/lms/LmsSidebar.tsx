@@ -39,7 +39,7 @@ export const LmsSidebar: React.FC<LmsSidebarProps> = ({
             type="button"
             onClick={onExit}
             className="flex flex-col items-center gap-1 cursor-pointer group text-center mx-auto"
-            title="Return to Skill2Bills Homepage"
+            title="Return to Pathivo Homepage"
           >
             <div className="w-12 h-12 bg-[#D4F636] rounded-2xl flex items-center justify-center shadow-[0_0_20px_rgba(212,246,54,0.3)] group-hover:scale-105 transition-transform">
               <BrandLogo className="w-8 h-8 text-black" />
@@ -139,7 +139,7 @@ export const LmsSidebar: React.FC<LmsSidebarProps> = ({
               <button
                 type="button"
                 onClick={() => {
-                  window.dispatchEvent(new CustomEvent("skill2bills_open_feedback"));
+                  window.dispatchEvent(new CustomEvent("pathivo_open_feedback"));
                 }}
                 className="w-full flex items-center gap-3 px-3.5 py-2 rounded-xl text-xs font-bold text-zinc-400 hover:text-white hover:bg-zinc-900/60 transition-all cursor-pointer text-left"
               >

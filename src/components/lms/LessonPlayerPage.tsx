@@ -79,9 +79,11 @@ export const LessonPlayerPage: React.FC<LessonPlayerPageProps> = ({ currentUser 
   // Automatically pop up Typeform feedback when learner has completed >= 2 lessons
   useEffect(() => {
     const hasSubmitted =
+      localStorage.getItem(`pathivo_feedback_${course.slug}`) ||
+      localStorage.getItem("pathivo_feedback_submitted_v2") ||
       localStorage.getItem(`skill2bills_feedback_${course.slug}`) ||
       localStorage.getItem("skill2bills_feedback_submitted_v2");
-    const hasDismissedInSession = sessionStorage.getItem(`skill2bills_dismissed_${course.slug}`);
+    const hasDismissedInSession = sessionStorage.getItem(`pathivo_dismissed_${course.slug}`);
     if ((trackCompletedCount >= 2 || completedLessonIds.length >= 2) && !hasSubmitted && !hasDismissedInSession) {
       const timer = setTimeout(() => {
         setShowFeedbackModal(true);
@@ -145,9 +147,11 @@ export const LessonPlayerPage: React.FC<LessonPlayerPageProps> = ({ currentUser 
       const nextTrackCount = allLessonsWithModule.filter((l) => nextCompleted.includes(l.id)).length;
       if (nextTrackCount >= 2 || nextCompleted.length >= 2) {
         const hasSubmitted =
+          localStorage.getItem(`pathivo_feedback_${course.slug}`) ||
+          localStorage.getItem("pathivo_feedback_submitted_v2") ||
           localStorage.getItem(`skill2bills_feedback_${course.slug}`) ||
           localStorage.getItem("skill2bills_feedback_submitted_v2");
-        const hasDismissedInSession = sessionStorage.getItem(`skill2bills_dismissed_${course.slug}`);
+        const hasDismissedInSession = sessionStorage.getItem(`pathivo_dismissed_${course.slug}`);
         if (!hasSubmitted && !hasDismissedInSession) {
           setShowFeedbackModal(true);
         }
@@ -156,7 +160,7 @@ export const LessonPlayerPage: React.FC<LessonPlayerPageProps> = ({ currentUser 
 
     setCompletedLessonIds(nextCompleted);
     localStorage.setItem(
-      "skill2bills_lms_progress_v2",
+      "pathivo_lms_progress_v2",
       JSON.stringify({ completedLessonIds: nextCompleted, lastActiveLessonId: currentLesson.id })
     );
   };
@@ -1356,7 +1360,7 @@ export const LessonPlayerPage: React.FC<LessonPlayerPageProps> = ({ currentUser 
       <LearnerFeedbackPopup
         isOpen={showFeedbackModal}
         onClose={() => {
-          sessionStorage.setItem(`skill2bills_dismissed_${course.slug}`, "true");
+          sessionStorage.setItem(`pathivo_dismissed_${course.slug}`, "true");
           setShowFeedbackModal(false);
         }}
         trackSlug={course.slug}

@@ -38,7 +38,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
   usePageMeta(
-    mode === "signup" ? "Create Your Account" : "Sign In to Skill2Bills",
+    mode === "signup" ? "Create Your Account" : "Sign In to Pathivo",
     "Access your programmes, lessons, and personalized creator dashboard.",
     { noIndex: true }
   );
@@ -46,7 +46,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
   // Check for redirected auth errors or rate limits
   useEffect(() => {
     const errorParam = new URLSearchParams(location.search).get("error");
-    const storedError = sessionStorage.getItem("skill2bills_auth_error");
+    const storedError = sessionStorage.getItem("pathivo_auth_error");
     if (storedError || errorParam) {
       const err = storedError || "Authentication link expired or reached rate limits. You can sign in below.";
       setErrorMessage(err);
@@ -54,7 +54,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
         setEmailRateLimited(3);
         setIsRateLimited(true);
       }
-      sessionStorage.removeItem("skill2bills_auth_error");
+      sessionStorage.removeItem("pathivo_auth_error");
     }
   }, [location.search]);
 
@@ -63,8 +63,8 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
     const handleLimitChange = (e: any) => {
       setIsRateLimited(Boolean(e.detail?.active));
     };
-    window.addEventListener("skill2bills_rate_limit_changed", handleLimitChange);
-    return () => window.removeEventListener("skill2bills_rate_limit_changed", handleLimitChange);
+    window.addEventListener("pathivo_rate_limit_changed", handleLimitChange);
+    return () => window.removeEventListener("pathivo_rate_limit_changed", handleLimitChange);
   }, []);
 
   // Resend countdown timer
@@ -83,7 +83,8 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
     if (user && !user.onboardingCompleted && user.role !== "admin") {
       return "/onboarding";
     }
-    const saved = sessionStorage.getItem("skill2bills_redirect");
+    const saved = sessionStorage.getItem("pathivo_redirect") || sessionStorage.getItem("skill2bills_redirect");
+    sessionStorage.removeItem("pathivo_redirect");
     sessionStorage.removeItem("skill2bills_redirect");
     if (saved && !saved.startsWith("/login") && !saved.startsWith("/signup") && !saved.startsWith("/onboarding")) {
       return saved;
@@ -235,7 +236,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
 
       setStoredUser(authUser);
       await syncUserProgress(authUser);
-      window.dispatchEvent(new CustomEvent("skill2bills_profile_updated", { detail: authUser }));
+      window.dispatchEvent(new CustomEvent("pathivo_profile_updated", { detail: authUser }));
 
       const destination = getDestination(authUser);
       navigate(destination, { replace: true });
@@ -361,7 +362,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
 
     try {
       const targetRoute = "/dashboard";
-      localStorage.setItem("skill2bills_target_after_auth", targetRoute);
+      localStorage.setItem("pathivo_target_after_auth", targetRoute);
 
       const redirectUri = `${window.location.origin}${targetRoute}`;
       const { data, error } = await supabase.auth.signInWithOAuth({
@@ -418,7 +419,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
             <Link to="/" className="inline-flex items-center gap-2.5 mb-3 group">
               <BrandLogo className="w-8 h-8 group-hover:scale-105 transition-transform" />
               <span className="text-xl font-extrabold text-white tracking-tight">
-                Skill<span className="text-[#D4F636]">2</span>Bills
+                Path<span className="text-[#D4F636]">ivo</span>
               </span>
             </Link>
             <h1 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight">
@@ -739,7 +740,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
 
       <div className="mt-6 text-center text-xs text-zinc-500">
         <Link to="/" className="hover:text-zinc-300 transition-colors">
-          &larr; Back to Skill2Bills Home
+          &larr; Back to Pathivo Home
         </Link>
       </div>
     </div>

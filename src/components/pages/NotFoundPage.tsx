@@ -4,7 +4,7 @@ import { Home, AlertCircle } from "lucide-react";
 import { usePageMeta } from "../../hooks/usePageMeta";
 
 export const NotFoundPage: React.FC = () => {
-  usePageMeta("Page Not Found", "The requested page does not exist on Skill2Bills.", {
+  usePageMeta("Page Not Found", "The requested page does not exist on Pathivo.", {
     noIndex: true,
   });
 

@@ -24,13 +24,13 @@ function isPlaceholder(val: string | undefined | null): boolean {
 // Clean up stale placeholder values from localStorage on load
 if (typeof window !== "undefined") {
   try {
-    const storedUrl = localStorage.getItem("skill2bills_supabase_url");
+    const storedUrl = localStorage.getItem("pathivo_supabase_url");
     if (storedUrl && isPlaceholder(storedUrl)) {
-      localStorage.removeItem("skill2bills_supabase_url");
+      localStorage.removeItem("pathivo_supabase_url");
     }
-    const storedKey = localStorage.getItem("skill2bills_supabase_key");
+    const storedKey = localStorage.getItem("pathivo_supabase_key");
     if (storedKey && isPlaceholder(storedKey)) {
-      localStorage.removeItem("skill2bills_supabase_key");
+      localStorage.removeItem("pathivo_supabase_key");
     }
   } catch {
     // Ignore
@@ -68,7 +68,7 @@ function normalizeSupabaseKey(rawKey: string | undefined): string {
 const getRawUrl = (): string => {
   if (typeof window !== "undefined" && import.meta.env.DEV) {
     try {
-      const stored = localStorage.getItem("skill2bills_supabase_url");
+      const stored = localStorage.getItem("pathivo_supabase_url");
       if (stored && !isPlaceholder(stored)) return stored;
     } catch {
       // Ignore
@@ -82,7 +82,7 @@ const getRawUrl = (): string => {
 const getRawKey = (): string => {
   if (typeof window !== "undefined" && import.meta.env.DEV) {
     try {
-      const stored = localStorage.getItem("skill2bills_supabase_key");
+      const stored = localStorage.getItem("pathivo_supabase_key");
       if (stored && !isPlaceholder(stored)) return stored;
     } catch {
       // Ignore
@@ -97,6 +97,7 @@ const getRawKey = (): string => {
 // Clean up any legacy service role key if previously stored in localStorage
 if (typeof window !== "undefined") {
   try {
+    localStorage.removeItem("pathivo_supabase_service_role_key");
     localStorage.removeItem("skill2bills_supabase_service_role_key");
   } catch {
     // Ignore
@@ -116,14 +117,14 @@ export const isSupabaseConfigured = Boolean(
 export function setCustomSupabaseCredentials(url: string, key: string) {
   if (typeof window !== "undefined" && import.meta.env.DEV) {
     if (!isPlaceholder(url)) {
-      localStorage.setItem("skill2bills_supabase_url", url.trim());
+      localStorage.setItem("pathivo_supabase_url", url.trim());
     } else {
-      localStorage.removeItem("skill2bills_supabase_url");
+      localStorage.removeItem("pathivo_supabase_url");
     }
     if (!isPlaceholder(key)) {
-      localStorage.setItem("skill2bills_supabase_key", key.trim());
+      localStorage.setItem("pathivo_supabase_key", key.trim());
     } else {
-      localStorage.removeItem("skill2bills_supabase_key");
+      localStorage.removeItem("pathivo_supabase_key");
     }
     window.location.reload();
   }
@@ -131,6 +132,9 @@ export function setCustomSupabaseCredentials(url: string, key: string) {
 
 export function clearCustomSupabaseCredentials() {
   if (typeof window !== "undefined") {
+    localStorage.removeItem("pathivo_supabase_url");
+    localStorage.removeItem("pathivo_supabase_key");
+    localStorage.removeItem("pathivo_supabase_service_role_key");
     localStorage.removeItem("skill2bills_supabase_url");
     localStorage.removeItem("skill2bills_supabase_key");
     localStorage.removeItem("skill2bills_supabase_service_role_key");

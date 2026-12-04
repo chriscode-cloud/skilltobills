@@ -175,12 +175,12 @@ export async function recordLessonOpen(
   }
 
   const userId = user?.id || "anonymous-learner";
-  const userEmail = (user?.email || "student@skill2bills.com").toLowerCase().trim();
+  const userEmail = (user?.email || "student@pathivo.com").toLowerCase().trim();
   const userName = user?.name || userEmail.split("@")[0] || "Learner";
 
   // 1. Resilient local activity storage update
   try {
-    const localKey = `skill2bills_user_progress_${userId}`;
+    const localKey = `pathivo_user_progress_${userId}`;
     const existingRaw = localStorage.getItem(localKey);
     const existing: Record<string, any> = existingRaw ? JSON.parse(existingRaw) : {};
 
@@ -201,7 +201,7 @@ export async function recordLessonOpen(
     localStorage.setItem(localKey, JSON.stringify(existing));
 
     // Update global activity map for instant admin viewing
-    const allActivityRaw = localStorage.getItem("skill2bills_all_learner_progress") || "{}";
+    const allActivityRaw = localStorage.getItem("pathivo_all_learner_progress") || "{}";
     const allActivity = JSON.parse(allActivityRaw);
     if (!allActivity[userId]) {
       allActivity[userId] = { userId, userEmail, userName, lessons: {} };
@@ -210,15 +210,15 @@ export async function recordLessonOpen(
     allActivity[userId].userName = userName;
     allActivity[userId].lastActiveAt = now;
     allActivity[userId].lessons[lessonId] = existing[lessonId];
-    localStorage.setItem("skill2bills_all_learner_progress", JSON.stringify(allActivity));
+    localStorage.setItem("pathivo_all_learner_progress", JSON.stringify(allActivity));
 
-    // Also update lms progress legacy key
-    const lmsProgressRaw = localStorage.getItem("skill2bills_lms_progress_v2");
+    // Also update lms progress cache key
+    const lmsProgressRaw = localStorage.getItem("pathivo_lms_progress_v2");
     const lmsProgress = lmsProgressRaw ? JSON.parse(lmsProgressRaw) : { completedLessonIds: [] };
     lmsProgress.lastActiveLessonId = lessonId;
-    localStorage.setItem("skill2bills_lms_progress_v2", JSON.stringify(lmsProgress));
+    localStorage.setItem("pathivo_lms_progress_v2", JSON.stringify(lmsProgress));
 
-    window.dispatchEvent(new CustomEvent("skill2bills_activity_updated", { detail: { userId, lessonId, now } }));
+    window.dispatchEvent(new CustomEvent("pathivo_activity_updated", { detail: { userId, lessonId, now } }));
   } catch {
     // ignore
   }
@@ -325,12 +325,12 @@ export async function recordLessonComplete(
   }
 
   const userId = user?.id || "anonymous-learner";
-  const userEmail = (user?.email || "student@skill2bills.com").toLowerCase().trim();
+  const userEmail = (user?.email || "student@pathivo.com").toLowerCase().trim();
   const userName = user?.name || userEmail.split("@")[0] || "Learner";
 
   // 1. Update local storage
   try {
-    const localKey = `skill2bills_user_progress_${userId}`;
+    const localKey = `pathivo_user_progress_${userId}`;
     const existingRaw = localStorage.getItem(localKey);
     const existing: Record<string, any> = existingRaw ? JSON.parse(existingRaw) : {};
 
@@ -348,7 +348,7 @@ export async function recordLessonComplete(
     };
     localStorage.setItem(localKey, JSON.stringify(existing));
 
-    const allActivityRaw = localStorage.getItem("skill2bills_all_learner_progress") || "{}";
+    const allActivityRaw = localStorage.getItem("pathivo_all_learner_progress") || "{}";
     const allActivity = JSON.parse(allActivityRaw);
     if (!allActivity[userId]) {
       allActivity[userId] = { userId, userEmail, userName, lessons: {} };
@@ -357,27 +357,27 @@ export async function recordLessonComplete(
     allActivity[userId].userName = userName;
     allActivity[userId].lastActiveAt = now;
     allActivity[userId].lessons[lessonId] = existing[lessonId];
-    localStorage.setItem("skill2bills_all_learner_progress", JSON.stringify(allActivity));
+    localStorage.setItem("pathivo_all_learner_progress", JSON.stringify(allActivity));
 
-    // Update completedLessonIds in legacy LMS cache
-    const lmsProgressRaw = localStorage.getItem("skill2bills_lms_progress_v2");
+    // Update completedLessonIds in LMS cache
+    const lmsProgressRaw = localStorage.getItem("pathivo_lms_progress_v2");
     const lmsProgress = lmsProgressRaw ? JSON.parse(lmsProgressRaw) : { completedLessonIds: [] };
     const currentCompleted: string[] = lmsProgress.completedLessonIds || [];
     if (!currentCompleted.includes(lessonId)) {
       lmsProgress.completedLessonIds = [...currentCompleted, lessonId];
     }
     lmsProgress.lastActiveLessonId = lessonId;
-    localStorage.setItem("skill2bills_lms_progress_v2", JSON.stringify(lmsProgress));
+    localStorage.setItem("pathivo_lms_progress_v2", JSON.stringify(lmsProgress));
 
     if (userEmail && userEmail !== userId) {
       try {
-        localStorage.setItem(`skill2bills_user_progress_${userEmail}`, JSON.stringify(existing));
+        localStorage.setItem(`pathivo_user_progress_${userEmail}`, JSON.stringify(existing));
       } catch {}
     }
 
-    window.dispatchEvent(new CustomEvent("skill2bills_activity_updated", { detail: { userId, lessonId, now } }));
+    window.dispatchEvent(new CustomEvent("pathivo_activity_updated", { detail: { userId, lessonId, now } }));
     window.dispatchEvent(
-      new CustomEvent("skill2bills_progress_synced", {
+      new CustomEvent("pathivo_progress_synced", {
         detail: {
           completedLessonIds: lmsProgress.completedLessonIds,
           lastActiveLessonId: lessonId,
@@ -464,7 +464,7 @@ export async function recordLessonIncomplete(
 
   // 1. Update local storage
   try {
-    const localKey = `skill2bills_user_progress_${userId}`;
+    const localKey = `pathivo_user_progress_${userId}`;
     const existingRaw = localStorage.getItem(localKey);
     if (existingRaw) {
       const existing = JSON.parse(existingRaw);
@@ -476,28 +476,28 @@ export async function recordLessonIncomplete(
       }
     }
 
-    const allActivityRaw = localStorage.getItem("skill2bills_all_learner_progress") || "{}";
+    const allActivityRaw = localStorage.getItem("pathivo_all_learner_progress") || "{}";
     const allActivity = JSON.parse(allActivityRaw);
     if (allActivity[userId]?.lessons?.[lessonId]) {
       allActivity[userId].lessons[lessonId].isCompleted = false;
       allActivity[userId].lessons[lessonId].completedAt = null;
       allActivity[userId].lessons[lessonId].lastActiveAt = now;
       allActivity[userId].lastActiveAt = now;
-      localStorage.setItem("skill2bills_all_learner_progress", JSON.stringify(allActivity));
+      localStorage.setItem("pathivo_all_learner_progress", JSON.stringify(allActivity));
     }
 
     let nextCompletedIds: string[] = [];
-    const lmsProgressRaw = localStorage.getItem("skill2bills_lms_progress_v2");
+    const lmsProgressRaw = localStorage.getItem("pathivo_lms_progress_v2");
     if (lmsProgressRaw) {
       const lmsProgress = JSON.parse(lmsProgressRaw);
       lmsProgress.completedLessonIds = (lmsProgress.completedLessonIds || []).filter((id: string) => id !== lessonId);
       nextCompletedIds = lmsProgress.completedLessonIds;
-      localStorage.setItem("skill2bills_lms_progress_v2", JSON.stringify(lmsProgress));
+      localStorage.setItem("pathivo_lms_progress_v2", JSON.stringify(lmsProgress));
     }
 
-    window.dispatchEvent(new CustomEvent("skill2bills_activity_updated", { detail: { userId, lessonId, now } }));
+    window.dispatchEvent(new CustomEvent("pathivo_activity_updated", { detail: { userId, lessonId, now } }));
     window.dispatchEvent(
-      new CustomEvent("skill2bills_progress_synced", {
+      new CustomEvent("pathivo_progress_synced", {
         detail: {
           completedLessonIds: nextCompletedIds,
           lastActiveLessonId: lessonId,
@@ -579,7 +579,7 @@ export async function getCompletedLessonIds(courseId: string): Promise<Set<strin
 
   // Local fallback
   try {
-    const lmsProgress = JSON.parse(localStorage.getItem("skill2bills_lms_progress_v2") || "{}");
+    const lmsProgress = JSON.parse(localStorage.getItem("pathivo_lms_progress_v2") || "{}");
     return new Set(lmsProgress.completedLessonIds || []);
   } catch {
     return new Set();
@@ -670,7 +670,7 @@ export async function getAllLearnerActivity(
 
   // 3. Merge local storage progress caches
   try {
-    const allActivityRaw = localStorage.getItem("skill2bills_all_learner_progress") || "{}";
+    const allActivityRaw = localStorage.getItem("pathivo_all_learner_progress") || "{}";
     const allActivity = JSON.parse(allActivityRaw);
     Object.values(allActivity).forEach((userAct: any) => {
       if (userAct?.lessons) {
@@ -712,7 +712,7 @@ export async function getAllLearnerActivity(
       }
     }
 
-    const lmsProgressRaw = localStorage.getItem("skill2bills_lms_progress_v2");
+    const lmsProgressRaw = localStorage.getItem("pathivo_lms_progress_v2");
     if (lmsProgressRaw) {
       try {
         const lms = JSON.parse(lmsProgressRaw);
@@ -761,8 +761,8 @@ export async function getAllLearnerActivity(
     // Also check individual user progress keys in local storage
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
-      if (k && k.startsWith("skill2bills_user_progress_")) {
-        const uid = k.replace("skill2bills_user_progress_", "");
+      if (k && k.startsWith("pathivo_user_progress_")) {
+        const uid = k.replace("pathivo_user_progress_", "");
         const raw = localStorage.getItem(k);
         if (raw) {
           const parsed = JSON.parse(raw);
@@ -916,7 +916,7 @@ export async function getAllLearnerActivity(
 
   for (const [uid, userRecords] of userProgressMap.entries()) {
     const firstRec = userRecords[0] || {};
-    const email = (firstRec.user_email || `${uid}@skill2bills.com`).toLowerCase().trim();
+    const email = (firstRec.user_email || `${uid}@pathivo.com`).toLowerCase().trim();
     if (processedUserIds.has(uid) || processedEmails.has(email)) continue;
     processedUserIds.add(uid);
     processedEmails.add(email);

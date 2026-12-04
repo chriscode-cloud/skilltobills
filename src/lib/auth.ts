@@ -23,7 +23,7 @@ export const ADMIN_EMAILS = [
   "christianaaboagye06@gmail.com",
 ];
 
-export const AUTH_STORAGE_KEY = "skill2bills_auth_user_v2";
+export const AUTH_STORAGE_KEY = "pathivo_user";
 
 /**
  * Retrieve cached user from localStorage (never auto-elevates privileges)
@@ -33,9 +33,15 @@ export function getStoredUser(): AuthUser | null {
   try {
     let raw = localStorage.getItem(AUTH_STORAGE_KEY);
     if (!raw) {
-      raw = localStorage.getItem("skill2bills_auth_user_v1");
-      if (raw) {
-        localStorage.removeItem("skill2bills_auth_user_v1");
+      const legacyKeys = ["skill2bills_auth_user_v2", "skill2bills_auth_user_v1"];
+      for (const legacyKey of legacyKeys) {
+        const legacyRaw = localStorage.getItem(legacyKey);
+        if (legacyRaw) {
+          raw = legacyRaw;
+          localStorage.setItem(AUTH_STORAGE_KEY, legacyRaw);
+          localStorage.removeItem(legacyKey);
+          break;
+        }
       }
     }
     if (!raw) return null;
@@ -74,7 +80,7 @@ export function setStoredUser(user: AuthUser): void {
     };
 
     localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(normalizedUser));
-    window.dispatchEvent(new CustomEvent("skill2bills_auth_changed", { detail: normalizedUser }));
+    window.dispatchEvent(new CustomEvent("pathivo_auth_changed", { detail: normalizedUser }));
 
     // Sync non-role profile metadata for the verified user
     saveUserProfileToDatabase(normalizedUser).catch(() => {});
@@ -89,24 +95,31 @@ export function setStoredUser(user: AuthUser): void {
 export function clearStoredUser(): void {
   try {
     localStorage.removeItem(AUTH_STORAGE_KEY);
+    localStorage.removeItem("skill2bills_auth_user_v2");
     localStorage.removeItem("skill2bills_auth_user_v1");
+    localStorage.removeItem("pathivo_lms_progress_v2");
     localStorage.removeItem("skill2bills_lms_progress_v2");
+    localStorage.removeItem("pathivo_creator_leads");
     localStorage.removeItem("skill2bill_creator_leads");
+    localStorage.removeItem("pathivo_creator_profile");
     localStorage.removeItem("skill2bill_creator_profile");
+    localStorage.removeItem("pathivo_registered_emails");
     localStorage.removeItem("skill2bills_registered_emails");
+    localStorage.removeItem("pathivo_all_learner_progress");
     localStorage.removeItem("skill2bills_all_learner_progress");
 
     for (let i = localStorage.length - 1; i >= 0; i--) {
       const key = localStorage.key(i);
-      if (key && key.startsWith("skill2bills_user_progress_")) {
+      if (key && (key.startsWith("pathivo_user_progress_") || key.startsWith("skill2bills_user_progress_"))) {
         localStorage.removeItem(key);
       }
     }
 
+    sessionStorage.removeItem("pathivo_redirect");
     sessionStorage.removeItem("skill2bills_redirect");
-    window.dispatchEvent(new CustomEvent("skill2bills_auth_changed", { detail: null }));
+    window.dispatchEvent(new CustomEvent("pathivo_auth_changed", { detail: null }));
     window.dispatchEvent(
-      new CustomEvent("skill2bills_progress_synced", {
+      new CustomEvent("pathivo_progress_synced", {
         detail: { completedLessonIds: [], lastActiveLessonId: null, continueLessonId: "les-ai-1" },
       })
     );
@@ -211,7 +224,7 @@ export function isAuthenticated(): boolean {
   return Boolean(getStoredUser());
 }
 
-export const EMAIL_RATE_LIMIT_KEY = "skill2bills_email_rate_limit_until";
+export const EMAIL_RATE_LIMIT_KEY = "pathivo_email_rate_limit_until";
 
 /**
  * Checks if the 3-hour email rate limit window is currently active.
@@ -240,7 +253,7 @@ export function setEmailRateLimited(hours = 3): void {
     const until = Date.now() + hours * 3600 * 1000;
     localStorage.setItem(EMAIL_RATE_LIMIT_KEY, String(until));
     window.dispatchEvent(
-      new CustomEvent("skill2bills_rate_limit_changed", {
+      new CustomEvent("pathivo_rate_limit_changed", {
         detail: { active: true, until },
       })
     );
@@ -254,7 +267,7 @@ export function clearEmailRateLimited(): void {
   try {
     localStorage.removeItem(EMAIL_RATE_LIMIT_KEY);
     window.dispatchEvent(
-      new CustomEvent("skill2bills_rate_limit_changed", {
+      new CustomEvent("pathivo_rate_limit_changed", {
         detail: { active: false },
       })
     );

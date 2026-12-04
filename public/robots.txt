@@ -2,10 +2,6 @@ User-agent: *
 Allow: /
 Disallow: /admin
 Disallow: /dashboard
-Disallow: /learn
-Disallow: /onboarding
 Disallow: /settings
-Disallow: /login
-Disallow: /signup
 
-Sitemap: https://skill2bills.vercel.app/sitemap.xml
+Sitemap: https://pathivo.com/sitemap.xml

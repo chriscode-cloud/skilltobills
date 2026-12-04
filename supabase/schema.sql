@@ -1,4 +1,4 @@
--- Skill2Bills Database Schema for Supabase (PostgreSQL)
+-- Pathivo Database Schema for Supabase (PostgreSQL)
 -- Copy and paste this directly into the Supabase SQL Editor (https://supabase.com/dashboard/project/_/sql)
 -- Fully idempotent: Safe to run repeatedly without throwing "already exists" errors.
 

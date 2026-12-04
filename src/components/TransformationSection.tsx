@@ -158,7 +158,7 @@ export const TransformationSection: React.FC = () => {
 
           <RevealBlock trigger="scroll" delayMs={200}>
             <p className="text-slate-900 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
-              Real stories from real creators—discover how structured Skill2Bills pathways turn spare hours into tangible creative output.
+              Real stories from real creators—discover how structured Pathivo pathways turn spare hours into tangible creative output.
             </p>
           </RevealBlock>
         </div>

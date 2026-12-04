@@ -28,7 +28,7 @@ export type SupabaseProfile = Profile;
 export { supabase, isSupabaseConfigured };
 
 export const DEFAULT_SQL_SYNC_SCRIPT = `-- =================================================================
--- Skill2Bills: 1-Click Safe & Hardened Supabase Sync Script
+-- Pathivo: 1-Click Safe & Hardened Supabase Sync Script
 -- Run this in Supabase Dashboard -> SQL Editor
 -- (https://supabase.com/dashboard/project/_/sql)
 --
@@ -349,7 +349,7 @@ export async function saveOnboardingData(
   arg1: string | OnboardingInput,
   arg2?: OnboardingInput
 ): Promise<Profile> {
-  const email = typeof arg1 === "string" ? arg1 : "student@skill2bills.com";
+  const email = typeof arg1 === "string" ? arg1 : "student@pathivo.com";
   const onboarding = typeof arg1 === "string" ? arg2! : arg1;
 
   if (isSupabaseConfigured && supabase) {
@@ -397,10 +397,10 @@ export async function saveOnboardingData(
   };
 
   try {
-    localStorage.setItem("skill2bill_creator_profile", JSON.stringify(fallbackProfile));
-    const existing = JSON.parse(localStorage.getItem("skill2bill_creator_leads") || "[]");
+    localStorage.setItem("pathivo_creator_profile", JSON.stringify(fallbackProfile));
+    const existing = JSON.parse(localStorage.getItem("pathivo_creator_leads") || "[]");
     existing.unshift(fallbackProfile);
-    localStorage.setItem("skill2bill_creator_leads", JSON.stringify(existing));
+    localStorage.setItem("pathivo_creator_leads", JSON.stringify(existing));
   } catch {
     // ignore
   }
@@ -450,7 +450,7 @@ export async function batchImportEmails(
     return [];
   }
 
-  const existingLeads: Profile[] = JSON.parse(localStorage.getItem("skill2bill_creator_leads") || "[]");
+  const existingLeads: Profile[] = JSON.parse(localStorage.getItem("pathivo_creator_leads") || "[]");
   const existingMap = new Map<string, Profile>();
   existingLeads.forEach((p) => existingMap.set(p.email.toLowerCase().trim(), p));
 
@@ -499,8 +499,8 @@ export async function batchImportEmails(
 
   const allUpdated = Array.from(existingMap.values());
   try {
-    localStorage.setItem("skill2bill_creator_leads", JSON.stringify(allUpdated));
-    window.dispatchEvent(new Event("skill2bills_profile_updated"));
+    localStorage.setItem("pathivo_creator_leads", JSON.stringify(allUpdated));
+    window.dispatchEvent(new Event("pathivo_profile_updated"));
   } catch {
     // ignore
   }
@@ -638,7 +638,7 @@ export async function getAllProfiles(): Promise<Profile[]> {
 
   // 5. Merge any admin-imported leads cached locally
   try {
-    const localLeads = JSON.parse(localStorage.getItem("skill2bill_creator_leads") || "[]");
+    const localLeads = JSON.parse(localStorage.getItem("pathivo_creator_leads") || "[]");
     localLeads.forEach((p: any) => {
       const emailVal = (p.email || "").toLowerCase().trim();
       if (emailVal && !profileMap.has(emailVal)) {
@@ -685,7 +685,7 @@ export async function getAllFeedbacks(): Promise<FeedbackEntry[]> {
           user_id: fb.user_id,
           user_email: fb.user_email || "Anonymous",
           track_slug: fb.track_slug,
-          track_title: fb.track_title || "Skill2Bills",
+          track_title: fb.track_title || "Pathivo",
           rating: typeof fb.rating === "number" ? fb.rating : 5,
           priority: fb.priority,
           pacing: fb.pacing,

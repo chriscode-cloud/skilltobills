@@ -193,7 +193,7 @@ export const Footer: React.FC<FooterProps> = ({ onBlogClick }) => {
                         if (errorMessage) setErrorMessage("");
                       }}
                       placeholder="enter your email"
-                      aria-label="Email address for Skill2Bills newsletter"
+                      aria-label="Email address for Pathivo newsletter"
                       disabled={loading}
                       className="flex-1 min-w-0 bg-transparent text-slate-900 placeholder:text-slate-500 text-xs sm:text-sm outline-none disabled:opacity-60"
                     />
@@ -230,7 +230,7 @@ export const Footer: React.FC<FooterProps> = ({ onBlogClick }) => {
               <Link to="/" className="inline-flex items-center gap-2.5 group shrink-0">
                 <BrandLogo className="w-9 h-9" />
                 <span className="text-xl font-extrabold tracking-tight text-white">
-                  Skill<span className="text-[#D4F636]">2</span>Bills
+                  Path<span className="text-[#D4F636]">ivo</span>
                 </span>
               </Link>
               <p className="text-xs text-zinc-400 leading-relaxed max-w-[230px]">
@@ -319,7 +319,7 @@ export const Footer: React.FC<FooterProps> = ({ onBlogClick }) => {
         {/* Educational Compliance Note + Bottom Utility Bar */}
         <div className="pt-5 md:pl-[340px] lg:pl-[380px] flex flex-col gap-3">
           <p className="text-[11px] text-zinc-500 leading-relaxed">
-            Skill2Bills provides skills training and project feedback. We do not guarantee income, brand deals, platform monetization eligibility, or job placement.
+            Pathivo provides skills training and project feedback. We do not guarantee income, brand deals, platform monetization eligibility, or job placement.
           </p>
 
           <div className="flex flex-wrap items-center md:justify-end gap-x-6 gap-y-2 text-xs text-zinc-400">
@@ -336,7 +336,7 @@ export const Footer: React.FC<FooterProps> = ({ onBlogClick }) => {
 
           {/* Mobile Copyright Fallback */}
           <p className="text-xs text-zinc-500 pt-2 md:hidden">
-            &copy; 2026 Skill2Bills Education. All rights reserved.
+            &copy; 2026 Pathivo Education. All rights reserved.
           </p>
         </div>
 
@@ -345,7 +345,7 @@ export const Footer: React.FC<FooterProps> = ({ onBlogClick }) => {
           <CornerFillet className="absolute left-0 -top-[23px] rotate-180" />
           <CornerFillet className="absolute bottom-0 -right-[23px] rotate-180" />
           <span className="text-xs font-medium text-slate-600 whitespace-nowrap">
-            &copy; 2026 Skill2Bills Education. All rights reserved.
+            &copy; 2026 Pathivo Education. All rights reserved.
           </span>
         </div>
       </div>

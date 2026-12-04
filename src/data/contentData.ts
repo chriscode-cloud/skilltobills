@@ -190,7 +190,7 @@ export const BLOG_ARTICLES: BlogArticle[] = [
     summary:
       "People keep asking if AI influencers are real money or just the next dropshipping-style course scam. I've been running this as a business for about two years now: building the personas, growing the accounts, running the funnels and the chats. So here's how it actually works, without the hype.",
     author: {
-      name: "Skill2Bills Field Notes",
+      name: "Pathivo Field Notes",
       avatar: creatorEditorPortrait,
       role: "AI Persona Operator"
     }
@@ -253,7 +253,7 @@ export const TRANSFORMATION_STORIES: TransformationStory[] = [
     beforeIncome: "$0 in freelance work",
     currentIncome: "$18,400 / month across 6 retainers",
     quote:
-      "Brands don't care about your resume; they care if you can make a video stop thumbs scrolling. Skill2Bills gave us the exact pitch decks and lighting tricks.",
+      "Brands don't care about your resume; they care if you can make a video stop thumbs scrolling. Pathivo gave us the exact pitch decks and lighting tricks.",
     image: "https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?q=80&w=1000&auto=format&fit=crop",
     videoLength: "3:48"
   },

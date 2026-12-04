@@ -24,7 +24,7 @@ export const LegalPage: React.FC<LegalPageProps> = ({ type: propType }) => {
     earnings: "Earnings & Outcomes Disclaimer",
   };
 
-  usePageMeta(titles[activeType], `Official ${titles[activeType]} for Skill2Bills education platform.`);
+  usePageMeta(titles[activeType], `Official ${titles[activeType]} for Pathivo education platform.`);
 
   return (
     <div className="py-16 sm:py-24 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto space-y-10 animate-fade-in text-zinc-300">
@@ -52,12 +52,12 @@ export const LegalPage: React.FC<LegalPageProps> = ({ type: propType }) => {
         {activeType === "earnings" && (
           <>
             <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs sm:text-sm">
-              <strong>Important Notice:</strong> Skill2Bills is an educational skills training platform. We do not provide financial advice, make income claims, or guarantee employment.
+              <strong>Important Notice:</strong> Pathivo is an educational skills training platform. We do not provide financial advice, make income claims, or guarantee employment.
             </div>
 
             <h2 className="text-lg font-bold text-white pt-2">1. No Earnings or Income Guarantees</h2>
             <p>
-              Skill2Bills provides curriculum, tutorials, checklists, and software training for digital media, content repurposing, live broadcasting, and creator operations. Under no circumstances do we promise, represent, or guarantee that you will earn any specific amount of money, secure retainer clients, or make a return on your time investment.
+              Pathivo provides curriculum, tutorials, checklists, and software training for digital media, content repurposing, live broadcasting, and creator operations. Under no circumstances do we promise, represent, or guarantee that you will earn any specific amount of money, secure retainer clients, or make a return on your time investment.
             </p>
 
             <h2 className="text-lg font-bold text-white pt-2">2. Independent Results & Market Factors</h2>
@@ -100,17 +100,17 @@ export const LegalPage: React.FC<LegalPageProps> = ({ type: propType }) => {
           <>
             <h2 className="text-lg font-bold text-white">1. Acceptance of Terms</h2>
             <p>
-              By accessing Skill2Bills or registering a student account, you agree to comply with and be bound by these Terms of Service.
+              By accessing Pathivo or registering a student account, you agree to comply with and be bound by these Terms of Service.
             </p>
 
             <h2 className="text-lg font-bold text-white pt-2">2. Eligibility</h2>
             <p>
-              You must be at least 13 years of age to register for Skill2Bills. If you are under the age of majority in your jurisdiction, you represent that your parent or legal guardian has reviewed and agreed to these terms on your behalf.
+              You must be at least 13 years of age to register for Pathivo. If you are under the age of majority in your jurisdiction, you represent that your parent or legal guardian has reviewed and agreed to these terms on your behalf.
             </p>
 
             <h2 className="text-lg font-bold text-white pt-2">3. Educational Content &amp; Intellectual Property</h2>
             <p>
-              All course materials, video lessons, and curriculum outlines provided on Skill2Bills are protected by copyright. Registered students are granted a personal, non-exclusive, non-transferable license to access the material for individual learning. Reselling, scraping, or redistributing course assets is prohibited.
+              All course materials, video lessons, and curriculum outlines provided on Pathivo are protected by copyright. Registered students are granted a personal, non-exclusive, non-transferable license to access the material for individual learning. Reselling, scraping, or redistributing course assets is prohibited.
             </p>
 
             <h2 className="text-lg font-bold text-white pt-2">4. Code of Conduct</h2>

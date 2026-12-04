@@ -60,7 +60,7 @@ export function usePageMeta(title: string, description?: string, options?: PageM
 
   useEffect(() => {
     const previousTitle = document.title;
-    const formattedTitle = title.includes("Skill2Bills") ? title : `${title} | Skill2Bills`;
+    const formattedTitle = title.includes("Pathivo") ? title : `${title} | Pathivo`;
     document.title = formattedTitle;
 
     const cleanDescription = (description || DEFAULT_SEO.description).trim();

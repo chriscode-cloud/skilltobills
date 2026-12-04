@@ -193,7 +193,7 @@ export const BlogPage: React.FC<BlogPageProps> = ({ onBackToHome, initialSelecte
                   </p>
 
                   <h3 className="text-xl sm:text-2xl font-extrabold text-slate-950 tracking-tight pt-4">
-                    How skill2bill Bridges the Gap
+                    How Pathivo Bridges the Gap
                   </h3>
                   <p>
                     Advanced digital capabilities, such as strategic video engineering, automated multi-platform distribution systems, and client acquisition funnels, boost a young person’s self-employment outcomes by up to 30%.{" "}
@@ -201,7 +201,7 @@ export const BlogPage: React.FC<BlogPageProps> = ({ onBackToHome, initialSelecte
                   </p>
 
                   <p>
-                    <strong>skill2bill</strong> was built to act as the missing link. We do the dirty work of scraping, filtering, and organizing the internet's unstructured chaos into clean, linear learning pathways. By pairing highly curated, fluff free video modules with real interactive quizzes and practical execution exercises, we provide the structured technical training that standard schools omit and YouTube playlists scatter.
+                    <strong>Pathivo</strong> was built to act as the missing link. We do the dirty work of scraping, filtering, and organizing the internet's unstructured chaos into clean, linear learning pathways. By pairing highly curated, fluff free video modules with real interactive quizzes and practical execution exercises, we provide the structured technical training that standard schools omit and YouTube playlists scatter.
                   </p>
 
                   <blockquote className="bg-stone-900 text-white rounded-2xl p-6 sm:p-8 font-semibold italic border-l-4 border-[#D4F636]">
@@ -280,7 +280,7 @@ export const BlogPage: React.FC<BlogPageProps> = ({ onBackToHome, initialSelecte
                   </blockquote>
 
                   <p>
-                    This is exactly why skill2bill refuses to teach outdated, theoretical IT concepts. The internet moves too fast for traditional textbook curriculums. By mapping out the exact, end to end technical steps required to build a modern clipping engine, we give you the practical blueprint to step out of the job hunting queue and build your own digital agency from scratch.
+                    This is exactly why Pathivo refuses to teach outdated, theoretical IT concepts. The internet moves too fast for traditional textbook curriculums. By mapping out the exact, end to end technical steps required to build a modern clipping engine, we give you the practical blueprint to step out of the job hunting queue and build your own digital agency from scratch.
                   </p>
                 </>
               ) : (
@@ -351,7 +351,7 @@ export const BlogPage: React.FC<BlogPageProps> = ({ onBackToHome, initialSelecte
                   </ul>
 
                   <h3 className="text-xl sm:text-2xl font-extrabold text-slate-950 tracking-tight pt-4">
-                    Why skill2bill Teaches This Track
+                    Why Pathivo Teaches This Track
                   </h3>
                   <p>
                     The traditional job market tells youth to wait for opportunities. The modern internet demands that you build them yourself.
@@ -366,7 +366,7 @@ export const BlogPage: React.FC<BlogPageProps> = ({ onBackToHome, initialSelecte
                   </blockquote>
 
                   <p>
-                    At skill2bill, we do the heavy lifting of sorting through the unstructured internet confusion. We map out the exact step by step tools, prompt frameworks, and distribution steps needed to take you from a complete novice to an advanced digital architect. The future of media is digital, and you can build it from scratch.
+                    At Pathivo, we do the heavy lifting of sorting through the unstructured internet confusion. We map out the exact step by step tools, prompt frameworks, and distribution steps needed to take you from a complete novice to an advanced digital architect. The future of media is digital, and you can build it from scratch.
                   </p>
                 </>
               )}
@@ -380,7 +380,7 @@ export const BlogPage: React.FC<BlogPageProps> = ({ onBackToHome, initialSelecte
                 onClick={() => navigate(currentUser ? "/dashboard" : "/signup")}
                 className="px-8 py-4 bg-[#D4F636] hover:bg-[#c3e626] text-slate-950 font-black text-base rounded-2xl shadow-lg hover:shadow-[#D4F636]/25 transition-all transform hover:-translate-y-0.5 cursor-pointer"
               >
-                Join Skill2Bills Now
+                Join Pathivo Now
               </button>
             </div>
           </div>

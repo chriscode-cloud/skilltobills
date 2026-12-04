@@ -160,7 +160,7 @@ export const SettingsPages: React.FC<SettingsPagesProps> = ({ currentUser }) => 
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `skill2bills-account-data-${currentUser.id}.json`;
+      a.download = `pathivo-account-data-${currentUser.id}.json`;
       a.click();
       URL.revokeObjectURL(url);
     } catch (err) {

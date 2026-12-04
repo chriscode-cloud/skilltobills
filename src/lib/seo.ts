@@ -1,13 +1,24 @@
 import { BLOG_ARTICLES, COURSE_TRACKS } from "../data/contentData";
 
-const rawSiteUrl =
+const envSiteUrl =
   (typeof import.meta !== "undefined" && (import.meta as any).env?.VITE_SITE_URL) ||
   (typeof process !== "undefined" && process.env?.VITE_SITE_URL) ||
-  "https://skill2bills.vercel.app";
+  "";
 
-export const SITE_URL = rawSiteUrl.replace(/\/+$/, "");
-export const SITE_NAME = "Skill2Bills";
+export const SITE_URL = (envSiteUrl || "https://pathivo.com").replace(/\/+$/, "");
+export const SITE_NAME = "Pathivo";
 export const DEFAULT_OG_IMAGE = `${SITE_URL}/brand-logo.jpg`;
+
+export function getAuthRedirectOrigin(): string {
+  const configured = envSiteUrl.trim().replace(/\/+$/, "");
+  if (configured && typeof window !== "undefined") {
+    const origin = window.location.origin;
+    if (!origin.includes("localhost") && !origin.includes("127.0.0.1")) {
+      return configured;
+    }
+  }
+  return typeof window !== "undefined" ? window.location.origin : SITE_URL;
+}
 
 export interface RouteSeoMeta {
   title: string;
@@ -19,9 +30,9 @@ export interface RouteSeoMeta {
 }
 
 export const DEFAULT_SEO: RouteSeoMeta = {
-  title: "Skill2Bills – Creator Economy Skills & Digital Income",
+  title: "Pathivo — Structured Pathways for Emerging Digital Skills",
   description:
-    "Master AI influencers, content clipping, live streaming, and faceless YouTube workflows with hands-on creator playbooks on Skill2Bills.",
+    "Move beyond random online tutorials. Pathivo helps young creators and digital operators discover, learn, practise, and build portfolios in emerging digital skills like AI content creation and automation.",
   canonicalPath: "/",
   ogType: "website",
   ogImage: DEFAULT_OG_IMAGE,
@@ -77,7 +88,7 @@ export function getSeoForPath(pathname: string): RouteSeoMeta {
     const trackId = PROGRAMME_SLUG_TO_ID[slug] || slug;
     const track = COURSE_TRACKS.find((t) => t.id === trackId) || COURSE_TRACKS[0];
     return {
-      title: `${track.title} | Skill2Bills`,
+      title: `${track.title} | Pathivo`,
       description: truncateMeta(track.description),
       canonicalPath: cleanPath,
       ogType: "website",
@@ -87,9 +98,9 @@ export function getSeoForPath(pathname: string): RouteSeoMeta {
 
   if (cleanPath === "/blog") {
     return {
-      title: "The Latest – Creator Playbooks & Insights | Skill2Bills",
+      title: "The Latest – Creator Playbooks & Insights | Pathivo",
       description:
-        "Field notes, creator economy case studies, AI influencer workflows, and actionable growth systems from Skill2Bills.",
+        "Field notes, creator economy case studies, AI influencer workflows, and actionable growth systems from Pathivo.",
       canonicalPath: "/blog",
       ogType: "website",
       ogImage: DEFAULT_OG_IMAGE,
@@ -101,7 +112,7 @@ export function getSeoForPath(pathname: string): RouteSeoMeta {
     const article = BLOG_ARTICLES.find((a) => a.id === slug);
     if (article) {
       return {
-        title: `${article.title} | Skill2Bills`,
+        title: `${article.title} | Pathivo`,
         description: truncateMeta(article.summary),
         canonicalPath: cleanPath,
         ogType: "article",
@@ -112,8 +123,8 @@ export function getSeoForPath(pathname: string): RouteSeoMeta {
 
   if (cleanPath === "/support") {
     return {
-      title: "Support & FAQ | Skill2Bills",
-      description: "Find answers to student questions or message the Skill2Bills creator support team.",
+      title: "Support & FAQ | Pathivo",
+      description: "Find answers to student questions or message the Pathivo creator support team.",
       canonicalPath: "/support",
       ogType: "website",
       ogImage: DEFAULT_OG_IMAGE,
@@ -122,8 +133,8 @@ export function getSeoForPath(pathname: string): RouteSeoMeta {
 
   if (cleanPath === "/terms") {
     return {
-      title: "Terms of Service | Skill2Bills",
-      description: "Official Terms of Service for the Skill2Bills digital skills education platform.",
+      title: "Terms of Service | Pathivo",
+      description: "Official Terms of Service for the Pathivo digital skills education platform.",
       canonicalPath: "/terms",
       ogType: "website",
       ogImage: DEFAULT_OG_IMAGE,
@@ -132,8 +143,8 @@ export function getSeoForPath(pathname: string): RouteSeoMeta {
 
   if (cleanPath === "/privacy") {
     return {
-      title: "Privacy Policy | Skill2Bills",
-      description: "How Skill2Bills collects, stores, and protects learner account and progress data.",
+      title: "Privacy Policy | Pathivo",
+      description: "How Pathivo collects, stores, and protects learner account and progress data.",
       canonicalPath: "/privacy",
       ogType: "website",
       ogImage: DEFAULT_OG_IMAGE,
@@ -142,8 +153,8 @@ export function getSeoForPath(pathname: string): RouteSeoMeta {
 
   if (cleanPath === "/earnings-disclaimer") {
     return {
-      title: "Earnings & Outcomes Disclaimer | Skill2Bills",
-      description: "Important educational disclaimers regarding creator outcomes and Skill2Bills training.",
+      title: "Earnings & Outcomes Disclaimer | Pathivo",
+      description: "Important educational disclaimers regarding creator outcomes and Pathivo training.",
       canonicalPath: "/earnings-disclaimer",
       ogType: "website",
       ogImage: DEFAULT_OG_IMAGE,

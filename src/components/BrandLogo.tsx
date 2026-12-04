@@ -7,7 +7,7 @@ interface BrandLogoProps {
 
 export const BrandLogo: React.FC<BrandLogoProps> = ({ 
   className = "w-10 h-10", 
-  alt = "Skill2Bills Logo" 
+  alt = "Pathivo Logo" 
 }) => {
   return (
     <img

@@ -57,9 +57,11 @@ export const AppShell: React.FC<AppShellProps> = ({ currentUser, onLogout }) => 
   // Automated pop up in dashboard / syllabus if learner has completed 2+ lessons
   React.useEffect(() => {
     const hasSubmitted =
+      localStorage.getItem(`pathivo_feedback_${activeCourse.slug}`) ||
+      localStorage.getItem("pathivo_feedback_submitted_v2") ||
       localStorage.getItem(`skill2bills_feedback_${activeCourse.slug}`) ||
       localStorage.getItem("skill2bills_feedback_submitted_v2");
-    const hasDismissedInSession = sessionStorage.getItem(`skill2bills_dismissed_${activeCourse.slug}`);
+    const hasDismissedInSession = sessionStorage.getItem(`pathivo_dismissed_${activeCourse.slug}`);
     if ((trackCompletedCount >= 2 || totalCompletedCount >= 2) && !hasSubmitted && !hasDismissedInSession) {
       const timer = setTimeout(() => {
         setShowAutoFeedback(true);
@@ -71,8 +73,8 @@ export const AppShell: React.FC<AppShellProps> = ({ currentUser, onLogout }) => 
   // Manual feedback modal opener from sidebar or dashboard
   React.useEffect(() => {
     const handleOpenFeedback = () => setShowAutoFeedback(true);
-    window.addEventListener("skill2bills_open_feedback", handleOpenFeedback);
-    return () => window.removeEventListener("skill2bills_open_feedback", handleOpenFeedback);
+    window.addEventListener("pathivo_open_feedback", handleOpenFeedback);
+    return () => window.removeEventListener("pathivo_open_feedback", handleOpenFeedback);
   }, []);
 
   const currentTab: "dashboard" | "course" | "resources" | "community" | "settings" =
@@ -115,7 +117,7 @@ export const AppShell: React.FC<AppShellProps> = ({ currentUser, onLogout }) => 
       <LearnerFeedbackPopup
         isOpen={showAutoFeedback}
         onClose={() => {
-          sessionStorage.setItem(`skill2bills_dismissed_${activeCourse.slug}`, "true");
+          sessionStorage.setItem(`pathivo_dismissed_${activeCourse.slug}`, "true");
           setShowAutoFeedback(false);
         }}
         trackSlug={activeCourse.slug}

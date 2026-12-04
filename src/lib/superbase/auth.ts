@@ -1,5 +1,6 @@
 import { supabase } from "./client";
 import { Profile } from "./supabase";
+import { getAuthRedirectOrigin } from "../seo";
 
 export async function signUp(email: string, password: string) {
   const { data, error } = await supabase.auth.signUp({ email, password });
@@ -13,7 +14,7 @@ export async function signIn(email: string, password: string) {
   return data;
 }
 
-export async function signInWithGoogle(redirectTo: string = window.location.origin) {
+export async function signInWithGoogle(redirectTo: string = getAuthRedirectOrigin()) {
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",
     options: { redirectTo },
@@ -22,7 +23,7 @@ export async function signInWithGoogle(redirectTo: string = window.location.orig
   return data;
 }
 
-export async function sendMagicLink(email: string, redirectTo: string = window.location.origin) {
+export async function sendMagicLink(email: string, redirectTo: string = getAuthRedirectOrigin()) {
   const cleanEmail = email.trim().toLowerCase();
   const { data, error } = await supabase.auth.signInWithOtp({
     email: cleanEmail,

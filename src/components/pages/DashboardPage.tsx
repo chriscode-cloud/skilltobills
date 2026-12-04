@@ -55,12 +55,12 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ currentUser }) => 
     };
 
     window.addEventListener(EVENT_PROGRESS_SYNCED, handleProgressSynced);
-    window.addEventListener("skill2bills_activity_updated", handleActivityUpdated);
+    window.addEventListener("pathivo_activity_updated", handleActivityUpdated);
 
     return () => {
       isMounted = false;
       window.removeEventListener(EVENT_PROGRESS_SYNCED, handleProgressSynced);
-      window.removeEventListener("skill2bills_activity_updated", handleActivityUpdated);
+      window.removeEventListener("pathivo_activity_updated", handleActivityUpdated);
     };
   }, [currentUser]);
 
@@ -88,7 +88,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ currentUser }) => 
           Hello, {firstName}
         </h1>
         <p className="text-xs sm:text-sm text-zinc-400">
-          Welcome to Skill2Bills AI Creator Academy.
+          Welcome to Pathivo AI Creator Academy.
         </p>
       </div>
 
@@ -238,7 +238,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ currentUser }) => 
                 Join the Academy Discord
               </h4>
               <p className="text-xs text-zinc-400 leading-relaxed">
-                We've launched the official Skill2Bills AI Creator Academy Discord — your home for connecting with like-minded AI creators.
+                We've launched the official Pathivo AI Creator Academy Discord — your home for connecting with like-minded AI creators.
               </p>
             </div>
           </div>

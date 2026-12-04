@@ -41,7 +41,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({ isOpen, onClose, type })
               <p className="text-zinc-400 text-xs">Last updated: September 2026</p>
               <h3 className="text-base font-bold text-white pt-2">1. Information We Collect</h3>
               <p>
-                When you register for Skill2Bills or authenticate using email OTP or Google OAuth, we collect your email address, display name, and learning track progress to deliver your course materials and track curriculum completion.
+                When you register for Pathivo or authenticate using email OTP or Google OAuth, we collect your email address, display name, and learning track progress to deliver your course materials and track curriculum completion.
               </p>
               <h3 className="text-base font-bold text-white pt-2">2. How We Use Information</h3>
               <p>
@@ -61,15 +61,15 @@ export const LegalModal: React.FC<LegalModalProps> = ({ isOpen, onClose, type })
               <p className="text-zinc-400 text-xs">Last updated: September 2026</p>
               <h3 className="text-base font-bold text-white pt-2">1. Acceptance of Terms</h3>
               <p>
-                By creating an account or accessing the Skill2Bills educational platform, you agree to these Terms of Service.
+                By creating an account or accessing the Pathivo educational platform, you agree to these Terms of Service.
               </p>
               <h3 className="text-base font-bold text-white pt-2">2. Educational Content & Licensing</h3>
               <p>
-                All curriculum materials, video lessons, and resources provided on Skill2Bills are for personal educational use. Unauthorized redistribution or commercial resale of course materials is strictly prohibited.
+                All curriculum materials, video lessons, and resources provided on Pathivo are for personal educational use. Unauthorized redistribution or commercial resale of course materials is strictly prohibited.
               </p>
               <h3 className="text-base font-bold text-white pt-2">3. Earnings & Outcomes Disclaimer</h3>
               <p>
-                Skill2Bills provides skills training and practical guidance. We do not guarantee income, brand sponsorships, monetization eligibility, or client contracts. Individual results depend on student effort, skills, and market conditions.
+                Pathivo provides skills training and practical guidance. We do not guarantee income, brand sponsorships, monetization eligibility, or client contracts. Individual results depend on student effort, skills, and market conditions.
               </p>
               <h3 className="text-base font-bold text-white pt-2">4. Code of Conduct</h3>
               <p>

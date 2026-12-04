@@ -299,7 +299,7 @@ export const AiInfluencerWorkflowArticle: React.FC = () => {
               templates, the voice and video stack, and how the funnels and chats really flow. Way
               too much for one post—so we turned the entire workflow into the step-by-step{" "}
               <strong className="text-slate-950">AI &amp; Virtual Influencers</strong> track right
-              here on <strong className="text-slate-950">Skill2Bills</strong>, where you can learn
+              here on <strong className="text-slate-950">Pathivo</strong>, where you can learn
               and practice every piece in order.
             </p>
 
@@ -308,7 +308,7 @@ export const AiInfluencerWorkflowArticle: React.FC = () => {
                 to="/programmes/ai-virtual-influencers"
                 className="inline-flex items-center gap-2 text-sm font-extrabold text-slate-950 underline decoration-2 decoration-[#84cc16] underline-offset-4 hover:text-black transition-colors"
               >
-                <span>Start the AI &amp; Virtual Influencers Track on Skill2Bills</span>
+                <span>Start the AI &amp; Virtual Influencers Track on Pathivo</span>
                 <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
