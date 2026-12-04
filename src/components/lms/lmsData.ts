@@ -772,7 +772,13 @@ Key Takeaways & Chapter Breakdown
 - Hardware Encoding: Utilize dedicated NVENC chips to prevent CPU throttling during intense gaming streams.
 
 Strategic Rule: Always test your broadcast bitrate using local recordings before going live.`,
-            resources: [{ name: "OBS 60FPS Optimization Checklist", type: "download", url: "#" }],
+            resources: [
+              {
+                name: "OBS 60FPS Optimization Checklist",
+                type: "template",
+                content: "Canvas: 1920x1080 | Output: 1920x1080 | Rate Control: CBR 6000-8000 kbps | Encoder: NVENC H.264 | Preset: P5/P6 | Keyframe Interval: 2s | Audio Sample Rate: 48.0 kHz",
+              },
+            ],
             quiz: {
               question: "What is the recommended audio sample rate across all devices to prevent drift?",
               options: ["44.1 kHz", "48.0 kHz", "96.0 kHz"],
@@ -796,7 +802,13 @@ Key Takeaways & Chapter Breakdown
 - Noise Gate Tuning: Eliminate keyboard clicks and background hums without clipping your voice.
 
 Strategic Rule: Clean audio is more important than 4K video quality for live retention.`,
-            resources: [{ name: "Audio Routing Preset Guide", type: "template", url: "#" }]
+            resources: [
+              {
+                name: "Audio Routing Preset Guide",
+                type: "template",
+                content: "Track 1: Broadcast Mix (All) | Track 2: Microphone (-14 LUFS + Noise Gate -42 dB open / -48 dB close) | Track 3: Game/Desktop Audio | Track 4: Discord Comms | Track 5: Music",
+              },
+            ],
           }
         ]
       }
@@ -832,7 +844,13 @@ Key Takeaways & Chapter Breakdown
 - Advertiser Demand: Target high-intent advertiser categories to maximize revenue per thousand views.
 
 Strategic Rule: Niche selection dictates 80% of your channel's ultimate revenue potential.`,
-            resources: [{ name: "Top 25 High-RPM Niches 2026", type: "download", url: "#" }],
+            resources: [
+              {
+                name: "High-RPM Faceless Niches Checklist",
+                type: "template",
+                content: "High-RPM Verticals ($15-$35 RPM): Personal Finance Breakdowns, SaaS & AI Tool Reviews, Business Documentaries, Luxury Engineering, B2B Case Studies.",
+              },
+            ],
             quiz: {
               question: "What metric determines the ad revenue earned per 1,000 views?",
               options: ["CTR", "RPM (Revenue Per Mille)", "Retention Graph"],

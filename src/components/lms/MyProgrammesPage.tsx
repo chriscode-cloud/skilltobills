@@ -1,9 +1,8 @@
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { Play, Sparkles } from "lucide-react";
+import { Play, Sparkles, BookOpen } from "lucide-react";
 import { AuthUser } from "../../lib/auth";
 import { getUserEnrolledCourses } from "./courseUtils";
-import { supabase, isSupabaseConfigured } from "../../lib/supabase";
 import { usePageMeta } from "../../hooks/usePageMeta";
 import { getUserProgressCache, syncUserProgress, EVENT_PROGRESS_SYNCED } from "../../lib/progressSync";
 
@@ -44,28 +43,30 @@ export const MyProgrammesPage: React.FC<MyProgrammesPageProps> = ({ currentUser 
   const enrolledCourses = getUserEnrolledCourses(currentUser);
 
   return (
-    <div className="p-4 sm:p-8 lg:p-10 max-w-6xl mx-auto space-y-8 animate-fade-in">
-      <div className="pb-6 border-b border-zinc-800">
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+    <div className="max-w-[1360px] w-full mx-auto px-4 sm:px-8 py-6 sm:py-8 space-y-7 animate-fade-in">
+      <div>
+        <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-950 dark:text-white tracking-tight text-balance">
           My Enrolled Programme
         </h1>
-        <p className="text-xs sm:text-sm text-zinc-400 mt-1">
+        <p className="text-xs sm:text-sm text-slate-600 dark:text-zinc-400 mt-1">
           Your primary focus track selected during onboarding.
         </p>
       </div>
 
       <div className="space-y-6">
         {enrolledCourses.length === 0 ? (
-          <div className="bg-zinc-950 border border-zinc-800 rounded-3xl p-8 text-center space-y-4">
-            <Sparkles className="w-10 h-10 text-[#D4F636] mx-auto" />
-            <h2 className="text-xl font-bold text-white">No Focus Track Selected</h2>
-            <p className="text-xs sm:text-sm text-zinc-400 max-w-md mx-auto">
+          <div className="bg-white dark:bg-[#131317] border border-slate-200/80 dark:border-zinc-800 rounded-3xl p-8 text-center space-y-4 shadow-2xs">
+            <div className="w-12 h-12 rounded-2xl bg-[#FACC15] text-slate-950 flex items-center justify-center mx-auto">
+              <Sparkles className="w-6 h-6" />
+            </div>
+            <h2 className="text-xl font-bold text-slate-950 dark:text-white">No Focus Track Selected</h2>
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-zinc-400 max-w-md mx-auto">
               You have not chosen your primary learning track yet. Complete onboarding to unlock your customized curriculum.
             </p>
             <div className="pt-2 flex justify-center">
               <Link
                 to="/onboarding"
-                className="px-5 py-2.5 rounded-xl bg-[#D4F636] hover:bg-[#c2e42b] text-black font-extrabold text-xs transition-all"
+                className="px-5 py-2.5 rounded-xl bg-[#09090B] hover:bg-zinc-800 dark:bg-[#D4F636] dark:hover:bg-[#c2e42b] text-white dark:text-black font-bold text-xs transition-colors"
               >
                 Start Onboarding &rarr;
               </Link>
@@ -86,23 +87,29 @@ export const MyProgrammesPage: React.FC<MyProgrammesPageProps> = ({ currentUser 
             return (
               <div
                 key={course.id}
-                className="bg-zinc-950 border border-zinc-800 rounded-3xl p-6 sm:p-8 hover:border-zinc-700 transition-all shadow-xl flex flex-col lg:flex-row lg:items-center justify-between gap-6"
+                className="bg-white dark:bg-[#131317] border border-slate-200/80 dark:border-zinc-800 rounded-3xl p-6 sm:p-8 hover:border-slate-300 dark:hover:border-zinc-700 transition-colors shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-6"
               >
                 <div className="space-y-3 max-w-2xl">
-                  <h2 className="text-xl sm:text-2xl font-extrabold text-white tracking-tight">
+                  <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-zinc-400 font-medium tabular-nums">
+                    <BookOpen className="w-3.5 h-3.5 text-slate-500 dark:text-zinc-400" />
+                    <span>{course.modules.length} modules</span>
+                    <span aria-hidden="true">&middot;</span>
+                    <span>{allLessons.length} lessons</span>
+                  </div>
+                  <h2 className="text-xl sm:text-2xl font-extrabold text-slate-950 dark:text-white tracking-tight">
                     {course.title}
                   </h2>
-                  <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed">
+                  <p className="text-xs sm:text-sm text-slate-600 dark:text-zinc-400 leading-relaxed">
                     {course.description}
                   </p>
 
                   {/* Progress bar */}
                   <div className="pt-2 max-w-md">
-                    <div className="flex items-center justify-between text-xs text-zinc-400 mb-1.5 font-mono">
+                    <div className="flex items-center justify-between text-xs text-slate-600 dark:text-zinc-400 mb-1.5 tabular-nums">
                       <span>{completedCount} of {allLessons.length} lessons completed</span>
-                      <span className="font-bold text-white">{percentage}%</span>
+                      <span className="font-bold text-slate-950 dark:text-[#D4F636]">{percentage}%</span>
                     </div>
-                    <div className="w-full h-2 bg-zinc-900 rounded-full overflow-hidden">
+                    <div className="w-full h-2 bg-slate-100 dark:bg-zinc-800 rounded-full overflow-hidden">
                       <div
                         className="h-full bg-[#D4F636] transition-all rounded-full"
                         style={{ width: `${percentage}%` }}
@@ -111,12 +118,18 @@ export const MyProgrammesPage: React.FC<MyProgrammesPageProps> = ({ currentUser 
                   </div>
                 </div>
 
-                <div className="shrink-0">
+                <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                  <Link
+                    to={`/learn/${course.slug}`}
+                    className="py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-zinc-900 dark:hover:bg-zinc-800 dark:border dark:border-zinc-800 text-slate-800 dark:text-zinc-100 font-semibold text-xs transition-colors whitespace-nowrap shrink-0"
+                  >
+                    View Syllabus
+                  </Link>
                   <Link
                     to={`/learn/${course.slug}/${nextLesson.id}`}
-                    className="py-3 px-6 rounded-xl bg-[#D4F636] hover:bg-[#c2e42b] text-black font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all shadow-md cursor-pointer"
+                    className="py-2.5 px-5 rounded-xl bg-[#09090B] hover:bg-zinc-800 dark:bg-[#D4F636] dark:hover:bg-[#c2e42b] text-white dark:text-black font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition-colors cursor-pointer whitespace-nowrap shrink-0"
                   >
-                    <Play className="w-4 h-4 fill-current" />
+                    <Play className="w-3.5 h-3.5 fill-current" />
                     <span>{percentage > 0 ? "Resume Learning" : "Start Track"}</span>
                   </Link>
                 </div>

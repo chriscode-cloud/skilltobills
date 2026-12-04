@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Dialog,
   DialogContent,
@@ -41,7 +41,6 @@ export const LearnerFeedbackPopup: React.FC<LearnerFeedbackPopupProps> = ({
   userEmail = "creator@pathivo.com",
   onFeedbackSubmitted,
 }) => {
-  const containerRef = useRef<HTMLDivElement | null>(null);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [hasMarkedCompleted, setHasMarkedCompleted] = useState(false);
 
@@ -185,35 +184,35 @@ export const LearnerFeedbackPopup: React.FC<LearnerFeedbackPopupProps> = ({
         if (!open) onClose();
       }}
     >
-      <DialogContent className="flex flex-col gap-0 p-0 sm:max-w-[680px] md:max-w-[740px] w-[95vw] max-h-[92vh] overflow-hidden bg-zinc-950 text-zinc-100 border border-zinc-800 rounded-3xl shadow-2xl [&>button:last-child]:top-4 [&>button:last-child]:right-4">
+      <DialogContent className="flex flex-col gap-0 p-0 sm:max-w-[680px] md:max-w-[740px] w-[95vw] max-h-[92vh] overflow-hidden bg-white dark:bg-zinc-950 text-slate-900 dark:text-zinc-100 border border-slate-200 dark:border-zinc-800 rounded-3xl shadow-2xl [&>button:last-child]:top-4 [&>button:last-child]:right-4">
         {/* Header */}
-        <DialogHeader className="p-4 sm:p-5 border-b border-zinc-800/80 bg-zinc-900/40 space-y-1">
+        <DialogHeader className="p-4 sm:p-5 border-b border-slate-200 dark:border-zinc-800/80 bg-slate-50 dark:bg-zinc-900/40 space-y-1">
           <div className="flex items-center justify-between pr-8">
             <div className="flex items-center gap-2">
-              <div className="w-7 h-7 rounded-lg bg-[#D4F636]/10 border border-[#D4F636]/30 flex items-center justify-center text-[#D4F636]">
+              <div className="w-7 h-7 rounded-lg bg-[#D4F636] dark:bg-[#D4F636]/10 border border-[#c3e626] dark:border-[#D4F636]/30 flex items-center justify-center text-black dark:text-[#D4F636]">
                 <Sparkles className="w-4 h-4" />
               </div>
-              <DialogTitle className="text-sm sm:text-base font-extrabold text-white tracking-tight">
+              <DialogTitle className="text-sm sm:text-base font-extrabold text-slate-950 dark:text-white tracking-tight">
                 Help Us Improve Pathivo
               </DialogTitle>
             </div>
-            <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-[#D4F636] bg-[#D4F636]/10 px-2.5 py-1 rounded-full border border-[#D4F636]/20">
+            <span className="text-xs font-medium text-slate-600 dark:text-[#D4F636] tabular-nums">
               {completedCount >= 1 ? `${completedCount} ${completedCount === 1 ? 'Lesson' : 'Lessons'} Done` : "Learner Feedback"}
             </span>
           </div>
-          <DialogDescription className="text-xs text-zinc-400">
+          <DialogDescription className="text-xs text-slate-600 dark:text-zinc-400">
             You completed your first lessons! Take 60 seconds to share your thoughts so we can make the training even better.
           </DialogDescription>
         </DialogHeader>
 
         {isSubmitted ? (
-          <div className="p-8 sm:p-12 text-center space-y-5 bg-zinc-950">
-            <div className="w-16 h-16 bg-[#D4F636]/15 text-[#D4F636] rounded-2xl flex items-center justify-center mx-auto ring-1 ring-[#D4F636]/30 shadow-[0_0_24px_rgba(212,246,54,0.2)]">
+          <div className="p-8 sm:p-12 text-center space-y-5 bg-white dark:bg-zinc-950">
+            <div className="w-16 h-16 bg-[#D4F636] dark:bg-[#D4F636]/15 text-black dark:text-[#D4F636] rounded-2xl flex items-center justify-center mx-auto ring-1 ring-[#c3e626] dark:ring-[#D4F636]/30">
               <CheckCircle2 className="w-8 h-8" />
             </div>
             <div className="space-y-1.5">
-              <h3 className="text-xl font-black text-white">Thank You for Your Feedback!</h3>
-              <p className="text-xs text-zinc-400 max-w-sm mx-auto leading-relaxed">
+              <h3 className="text-xl font-black text-slate-950 dark:text-white">Thank You for Your Feedback!</h3>
+              <p className="text-xs text-slate-600 dark:text-zinc-400 max-w-sm mx-auto leading-relaxed">
                 Your input directly helps us refine video pacing, prompts, and practical tools for all creators in the academy.
               </p>
             </div>
@@ -221,7 +220,7 @@ export const LearnerFeedbackPopup: React.FC<LearnerFeedbackPopupProps> = ({
               <Button
                 type="button"
                 onClick={onClose}
-                className="bg-[#D4F636] hover:bg-[#c2e42b] text-black font-extrabold text-xs px-6 py-2.5 rounded-xl cursor-pointer shadow-lg shadow-[#D4F636]/10"
+                className="bg-[#09090B] hover:bg-zinc-800 dark:bg-[#D4F636] dark:hover:bg-[#c3e626] text-white dark:text-black font-bold text-xs px-6 py-2.5 rounded-xl cursor-pointer"
               >
                 Continue Learning &rarr;
               </Button>
@@ -229,10 +228,8 @@ export const LearnerFeedbackPopup: React.FC<LearnerFeedbackPopupProps> = ({
           </div>
         ) : (
           <div className="relative flex flex-col min-h-0">
-            {/* The live Typeform embed container as specified by the user */}
-            <div className="relative w-full h-[520px] sm:h-[580px] bg-zinc-950 flex flex-col">
+            <div className="relative w-full h-[520px] sm:h-[580px] bg-white dark:bg-zinc-950 flex flex-col">
               <div
-                ref={containerRef}
                 key={`typeform-embed-${isOpen ? "open" : "closed"}`}
                 data-tf-live="01M6HRXRE7VBRM0DCCEAC5SXWB"
                 data-tf-translucent="true"
@@ -243,16 +240,16 @@ export const LearnerFeedbackPopup: React.FC<LearnerFeedbackPopupProps> = ({
             </div>
 
             {/* Bottom Toolbar & Fallback */}
-            <div className="p-3 sm:px-5 sm:py-3.5 border-t border-zinc-800/80 bg-zinc-900/60 flex flex-wrap items-center justify-between gap-3 text-xs">
-              <div className="flex items-center gap-2 text-zinc-400 text-[11px]">
-                <MessageSquare className="w-3.5 h-3.5 text-[#D4F636]" />
+            <div className="p-3 sm:px-5 sm:py-3.5 border-t border-slate-200 dark:border-zinc-800/80 bg-slate-50 dark:bg-zinc-900/60 flex flex-wrap items-center justify-between gap-3 text-xs">
+              <div className="flex items-center gap-2 text-slate-500 dark:text-zinc-400 text-[11px]">
+                <MessageSquare className="w-3.5 h-3.5 text-slate-700 dark:text-[#D4F636]" />
                 <span>Powered by Typeform</span>
-                <span className="text-zinc-600">&bull;</span>
+                <span className="text-slate-300 dark:text-zinc-600">&bull;</span>
                 <a
                   href={TYPEFORM_URL}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-zinc-300 hover:text-[#D4F636] underline flex items-center gap-1 transition-colors"
+                  className="text-slate-700 dark:text-zinc-300 hover:text-slate-950 dark:hover:text-[#D4F636] underline flex items-center gap-1 transition-colors"
                 >
                   <span>Open in new window</span>
                   <ExternalLink className="w-3 h-3" />
@@ -264,7 +261,7 @@ export const LearnerFeedbackPopup: React.FC<LearnerFeedbackPopupProps> = ({
                   type="button"
                   variant="ghost"
                   onClick={onClose}
-                  className="text-zinc-400 hover:text-white hover:bg-zinc-800 text-xs h-8 px-3 rounded-lg cursor-pointer"
+                  className="text-slate-600 dark:text-zinc-400 hover:text-slate-950 dark:hover:text-white hover:bg-slate-200/70 dark:hover:bg-zinc-800 text-xs h-8 px-3 rounded-lg cursor-pointer"
                 >
                   Later
                 </Button>
@@ -272,7 +269,7 @@ export const LearnerFeedbackPopup: React.FC<LearnerFeedbackPopupProps> = ({
                   type="button"
                   onClick={handleManualDone}
                   disabled={hasMarkedCompleted}
-                  className="bg-[#D4F636] hover:bg-[#c2e42b] text-black font-extrabold text-xs h-8 px-4 rounded-lg flex items-center gap-1.5 transition-all cursor-pointer shadow-sm"
+                  className="bg-[#09090B] hover:bg-zinc-800 dark:bg-[#D4F636] dark:hover:bg-[#c3e626] text-white dark:text-black font-bold text-xs h-8 px-4 rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
                   <Check className="w-3.5 h-3.5" />
                   <span>{hasMarkedCompleted ? "Recorded!" : "I've Submitted This"}</span>

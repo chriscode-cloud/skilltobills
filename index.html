@@ -74,8 +74,20 @@
       rel="stylesheet"
     />
     <script src="https://embed.typeform.com/next/embed.js" async></script>
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem("pathivo_lms_theme");
+          if (saved === "dark") {
+            document.documentElement.classList.add("dark");
+          } else {
+            document.documentElement.classList.remove("dark");
+          }
+        } catch (e) {}
+      })();
+    </script>
   </head>
-  <body class="bg-white text-slate-900 antialiased font-sans">
+  <body class="bg-white dark:bg-[#09090B] text-slate-900 dark:text-zinc-100 antialiased font-sans">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

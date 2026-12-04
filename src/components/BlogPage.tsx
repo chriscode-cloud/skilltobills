@@ -204,7 +204,7 @@ export const BlogPage: React.FC<BlogPageProps> = ({ onBackToHome, initialSelecte
                     <strong>Pathivo</strong> was built to act as the missing link. We do the dirty work of scraping, filtering, and organizing the internet's unstructured chaos into clean, linear learning pathways. By pairing highly curated, fluff free video modules with real interactive quizzes and practical execution exercises, we provide the structured technical training that standard schools omit and YouTube playlists scatter.
                   </p>
 
-                  <blockquote className="bg-stone-900 text-white rounded-2xl p-6 sm:p-8 font-semibold italic border-l-4 border-[#D4F636]">
+                  <blockquote className="bg-stone-900 text-white rounded-2xl p-6 sm:p-8 font-semibold italic border border-zinc-800">
                     "The continent doesn't just need more creators; it needs 'Creative CEOs' who know how to build digital systems."
                   </blockquote>
 
@@ -275,7 +275,7 @@ export const BlogPage: React.FC<BlogPageProps> = ({ onBackToHome, initialSelecte
                     If you know how to make a clip pull views on TikTok, your skill is universally valuable across the global economy.
                   </p>
 
-                  <blockquote className="bg-stone-900 text-white rounded-2xl p-6 sm:p-8 font-semibold italic border-l-4 border-[#D4F636]">
+                  <blockquote className="bg-stone-900 text-white rounded-2xl p-6 sm:p-8 font-semibold italic border border-zinc-800">
                     "If you know how to make a clip pull views on TikTok, your skill is universally valuable across the global economy."
                   </blockquote>
 
@@ -361,7 +361,7 @@ export const BlogPage: React.FC<BlogPageProps> = ({ onBackToHome, initialSelecte
                     Learning how to engineer AI creators is not just about making funny videos; it teaches you the fundamentals of digital branding, visual design, and audience retention infrastructure.
                   </p>
 
-                  <blockquote className="bg-stone-900 text-white rounded-2xl p-6 sm:p-8 font-semibold italic border-l-4 border-[#D4F636]">
+                  <blockquote className="bg-stone-900 text-white rounded-2xl p-6 sm:p-8 font-semibold italic border border-zinc-800">
                     "Learning how to engineer AI creators teaches you the fundamentals of digital branding, visual design, and audience retention infrastructure."
                   </blockquote>
 

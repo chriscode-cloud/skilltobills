@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation, Link } from "react-router-dom";
-import { ArrowRight, CheckCircle2, AlertCircle, Loader2, Sparkles, KeyRound, ArrowLeft, Clock, Mail } from "lucide-react";
+import { ArrowRight, CheckCircle2, AlertCircle, Loader2, Sparkles, ArrowLeft, Clock, Mail } from "lucide-react";
 import { BrandLogo } from "../BrandLogo";
 import { supabase, isSupabaseConfigured, sendMagicLink, verifyOtpCode } from "../../lib/supabase";
 import { setStoredUser, AuthUser, isEmailRateLimited, setEmailRateLimited } from "../../lib/auth";
@@ -124,7 +124,6 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
       setAuthStep("code");
       setResendCountdown(60);
       setOtpDigits(Array(8).fill(""));
-      setInfoMessage(`We've sent a magic link and an 8-digit verification code to ${normalizedEmail}`);
       setTimeout(() => {
         inputRefs.current[0]?.focus();
       }, 100);
@@ -621,21 +620,6 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
           {/* STEP 2: 8-DIGIT OTP VERIFICATION SCREEN */}
           {authStep === "code" && (
             <div className="space-y-6">
-              <div className="p-4 rounded-2xl bg-zinc-900/60 border border-zinc-800 text-center space-y-2">
-                <div className="w-12 h-12 rounded-xl bg-[#D4F636]/10 border border-[#D4F636]/30 text-[#D4F636] flex items-center justify-center mx-auto mb-1">
-                  <KeyRound className="w-6 h-6 text-[#D4F636]" />
-                </div>
-                <p className="text-xs text-zinc-300">
-                  We've sent a magic link and an 8-digit code to:
-                </p>
-                <p className="text-sm font-bold text-white font-mono break-all">
-                  {email}
-                </p>
-                <p className="text-[11px] text-zinc-500">
-                  Enter the 8 digits below or click the magic link in your email.
-                </p>
-              </div>
-
               {/* 8-Digit Input Slots */}
               <div className="py-2">
                 <div className="flex items-center justify-center gap-1 sm:gap-2">
@@ -714,10 +698,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
               </div>
 
               {/* Google Alternative Option */}
-              <div className="pt-3 border-t border-zinc-850">
-                <div className="text-center text-[11px] text-zinc-500 mb-2">
-                  Didn't receive email or reached rate limit?
-                </div>
+              <div className="pt-4 border-t border-zinc-800">
                 <button
                   type="button"
                   onClick={handleGoogleLogin}
