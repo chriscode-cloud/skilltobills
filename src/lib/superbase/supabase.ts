@@ -325,6 +325,216 @@ $$ language plpgsql;
 
 revoke all on function public.get_all_learner_progress() from public, anon;
 grant execute on function public.get_all_learner_progress() to authenticated;
+
+-- 10. Membership Plans, Lifetime Memberships & Payments (Safe & Idempotent)
+create table if not exists public.membership_plans (
+  id text primary key,
+  slug text unique not null,
+  name text not null,
+  tagline text,
+  price_amount numeric(12, 2) not null check (price_amount >= 0),
+  currency text not null default 'USD',
+  is_lifetime boolean not null default true,
+  active boolean not null default true,
+  special_offer_text text,
+  features_json jsonb not null default '[]'::jsonb,
+  updated_at timestamp with time zone default timezone('utc'::text, now()) not null
+);
+
+alter table public.membership_plans enable row level security;
+
+drop policy if exists "Public can read active membership plans" on public.membership_plans;
+create policy "Public can read active membership plans"
+  on public.membership_plans for select
+  using (active = true or public.is_admin() or auth.role() = 'service_role');
+
+drop policy if exists "Admins can manage membership plans" on public.membership_plans;
+create policy "Admins can manage membership plans"
+  on public.membership_plans for all
+  using (public.is_admin() or auth.role() = 'service_role')
+  with check (public.is_admin() or auth.role() = 'service_role');
+
+insert into public.membership_plans (id, slug, name, tagline, price_amount, currency, is_lifetime, active, special_offer_text, features_json)
+values
+  ('plan-free', 'free', 'Free Starter', 'For exploring creator workflows and foundational lessons.', 0.00, 'USD', false, true, null, '["Access to starter curated tracks and lessons","Embedded YouTube video playback across lessons","Starter lesson notes and progress tracking","Cross-device learning progress sync"]'::jsonb),
+  ('plan-lifetime-premium', 'premium-lifetime', 'Lifetime Premium', 'One-time payment. Full academy library, community, and opportunities forever.', 29.00, 'USD', true, true, 'Pay once, keep Lifetime Premium forever — no recurring subscriptions', '["Full curated curriculum notes, prompts, and templates","Interactive lesson quizzes & completion roadmaps","Private Pathivo Creator Community access","Full Creator Learning Resources & prompt packs","Curated Creator Opportunities & brand briefs","All future Lifetime Premium feature releases"]'::jsonb)
+on conflict (id) do nothing;
+
+create table if not exists public.memberships (
+  id uuid default gen_random_uuid() primary key,
+  user_id uuid unique not null references auth.users(id) on delete cascade,
+  plan_id text references public.membership_plans(id) on delete set null default 'plan-free',
+  tier text not null default 'free' check (tier in ('free', 'premium')),
+  status text not null default 'active' check (status in ('active', 'revoked')),
+  is_lifetime boolean not null default false,
+  activated_at timestamp with time zone,
+  activated_by_payment_id uuid,
+  granted_by_admin uuid references auth.users(id) on delete set null,
+  notes text,
+  created_at timestamp with time zone default timezone('utc'::text, now()) not null,
+  updated_at timestamp with time zone default timezone('utc'::text, now()) not null
+);
+
+alter table public.memberships enable row level security;
+
+drop policy if exists "Users can view own membership" on public.memberships;
+create policy "Users can view own membership"
+  on public.memberships for select
+  using (auth.uid() = user_id or public.is_admin() or auth.role() = 'service_role');
+
+drop policy if exists "Only admins or service role can write memberships" on public.memberships;
+create policy "Only admins or service role can write memberships"
+  on public.memberships for all
+  using (public.is_admin() or auth.role() = 'service_role')
+  with check (public.is_admin() or auth.role() = 'service_role');
+
+insert into public.memberships (user_id, plan_id, tier, status, is_lifetime)
+select u.id, 'plan-free', 'free', 'active', false
+from auth.users u
+on conflict (user_id) do nothing;
+
+create or replace function public.has_premium_access(target_uid uuid default auth.uid())
+returns boolean
+language plpgsql
+stable
+security definer
+set search_path = public, auth
+as $$
+begin
+  if current_user in ('postgres', 'supabase_admin') or coalesce(auth.role(), '') = 'service_role' or public.is_admin() then
+    return true;
+  end if;
+  if target_uid is null then
+    return false;
+  end if;
+  return exists (select 1 from public.memberships m where m.user_id = target_uid and m.tier = 'premium' and m.status = 'active');
+end;
+$$;
+
+create table if not exists public.payments (
+  id uuid default gen_random_uuid() primary key,
+  user_id uuid not null references auth.users(id) on delete cascade,
+  plan_id text references public.membership_plans(id) on delete set null,
+  provider text not null check (provider in ('stripe', 'paystack', 'admin_manual')),
+  reference text unique not null,
+  provider_transaction_id text,
+  amount numeric(12, 2) not null check (amount >= 0),
+  currency text not null default 'USD',
+  status text not null default 'pending' check (status in ('pending', 'succeeded', 'failed', 'cancelled')),
+  redirect_after text,
+  metadata jsonb not null default '{}'::jsonb,
+  verified_at timestamp with time zone,
+  created_at timestamp with time zone default timezone('utc'::text, now()) not null,
+  updated_at timestamp with time zone default timezone('utc'::text, now()) not null
+);
+
+alter table public.payments enable row level security;
+
+drop policy if exists "Users can view own payments" on public.payments;
+create policy "Users can view own payments"
+  on public.payments for select
+  using (auth.uid() = user_id or public.is_admin() or auth.role() = 'service_role');
+
+drop policy if exists "Only service role or admins can write payments" on public.payments;
+create policy "Only service role or admins can write payments"
+  on public.payments for all
+  using (auth.role() = 'service_role' or public.is_admin())
+  with check (auth.role() = 'service_role' or public.is_admin());
+
+create table if not exists public.track_access_rules (
+  track_slug text primary key,
+  access_tier text not null default 'free' check (access_tier in ('free', 'premium')),
+  free_lesson_limit integer not null default 3,
+  updated_at timestamp with time zone default timezone('utc'::text, now()) not null
+);
+
+alter table public.track_access_rules enable row level security;
+drop policy if exists "Anyone can read track access rules" on public.track_access_rules;
+create policy "Anyone can read track access rules" on public.track_access_rules for select using (true);
+drop policy if exists "Admins can manage track access rules" on public.track_access_rules;
+create policy "Admins can manage track access rules" on public.track_access_rules for all using (public.is_admin() or auth.role() = 'service_role') with check (public.is_admin() or auth.role() = 'service_role');
+
+insert into public.track_access_rules (track_slug, access_tier, free_lesson_limit)
+values ('ai-virtual-influencers', 'free', 3), ('youtube-automation', 'premium', 1), ('content-clipping', 'premium', 1), ('live-streaming', 'premium', 1)
+on conflict (track_slug) do nothing;
+
+create table if not exists public.resources (
+  id text primary key,
+  title text not null,
+  description text not null,
+  category text not null,
+  resource_type text not null default 'toolkit',
+  url text not null,
+  track_slug text,
+  access_tier text not null default 'premium',
+  is_published boolean not null default true,
+  created_at timestamp with time zone default timezone('utc'::text, now()) not null
+);
+
+alter table public.resources enable row level security;
+drop policy if exists "Learners read permitted published resources" on public.resources;
+create policy "Learners read permitted published resources" on public.resources for select using ((is_published = true and (access_tier = 'free' or public.has_premium_access())) or public.is_admin() or auth.role() = 'service_role');
+drop policy if exists "Admins manage resources" on public.resources;
+create policy "Admins manage resources" on public.resources for all using (public.is_admin() or auth.role() = 'service_role') with check (public.is_admin() or auth.role() = 'service_role');
+
+create table if not exists public.opportunities (
+  id text primary key,
+  title text not null,
+  company text not null,
+  category text not null,
+  compensation text not null,
+  location text not null default 'Remote (Global)',
+  description text not null,
+  apply_url text not null,
+  access_tier text not null default 'premium',
+  is_published boolean not null default true,
+  created_at timestamp with time zone default timezone('utc'::text, now()) not null
+);
+
+alter table public.opportunities enable row level security;
+drop policy if exists "Learners read permitted published opportunities" on public.opportunities;
+create policy "Learners read permitted published opportunities" on public.opportunities for select using ((is_published = true and (access_tier = 'free' or public.has_premium_access())) or public.is_admin() or auth.role() = 'service_role');
+drop policy if exists "Admins manage opportunities" on public.opportunities;
+create policy "Admins manage opportunities" on public.opportunities for all using (public.is_admin() or auth.role() = 'service_role') with check (public.is_admin() or auth.role() = 'service_role');
+
+create table if not exists public.community_config (
+  id text primary key default 'default',
+  community_name text not null default 'Pathivo Private Creator Community',
+  invite_url text not null default 'https://discord.gg',
+  welcome_message text not null default 'Connect with fellow creators, share AI renders, and catch live briefs.',
+  channels_json jsonb not null default '[]'::jsonb,
+  updated_at timestamp with time zone default timezone('utc'::text, now()) not null
+);
+
+alter table public.community_config enable row level security;
+drop policy if exists "Only admins or service role read community config" on public.community_config;
+create policy "Only admins or service role read community config" on public.community_config for select using (public.is_admin() or auth.role() = 'service_role');
+drop policy if exists "Only admins or service role write community config" on public.community_config;
+create policy "Only admins or service role write community config" on public.community_config for all using (public.is_admin() or auth.role() = 'service_role') with check (public.is_admin() or auth.role() = 'service_role');
+insert into public.community_config (id) values ('default') on conflict (id) do nothing;
+
+create or replace function public.get_community_access()
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, auth
+as $$
+declare
+  cfg public.community_config;
+begin
+  if auth.uid() is null then
+    return jsonb_build_object('has_access', false, 'invite_url', null, 'channels', '[]'::jsonb);
+  end if;
+  select * into cfg from public.community_config where id = 'default' limit 1;
+  if not public.has_premium_access() then
+    return jsonb_build_object('has_access', false, 'community_name', coalesce(cfg.community_name, 'Pathivo Private Creator Community'), 'invite_url', null, 'channels', '[]'::jsonb);
+  end if;
+  return jsonb_build_object('has_access', true, 'community_name', coalesce(cfg.community_name, 'Pathivo Private Creator Community'), 'welcome_message', coalesce(cfg.welcome_message, ''), 'invite_url', coalesce(cfg.invite_url, 'https://discord.gg'), 'channels', coalesce(cfg.channels_json, '[]'::jsonb));
+end;
+$$;
+
+revoke all on function public.get_community_access() from public, anon;
+grant execute on function public.get_community_access() to authenticated;
 `;
 
 export type FeedbackEntry = {

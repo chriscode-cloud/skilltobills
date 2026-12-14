@@ -174,6 +174,13 @@ export const Navbar: React.FC<NavbarProps> = ({
           </button>
 
           <Link
+            to="/pricing"
+            className="hover:text-white transition-colors whitespace-nowrap shrink-0 py-2"
+          >
+            Pricing
+          </Link>
+
+          <Link
             to="/support"
             className="hover:text-white transition-colors whitespace-nowrap shrink-0 py-2"
           >
@@ -319,6 +326,14 @@ export const Navbar: React.FC<NavbarProps> = ({
             >
               Blog
             </button>
+
+            <Link
+              to="/pricing"
+              onClick={() => setMobileMenuOpen(false)}
+              className="block py-1 text-white hover:text-[#D4F636] font-semibold"
+            >
+              Pricing
+            </Link>
 
             <Link
               to="/support"

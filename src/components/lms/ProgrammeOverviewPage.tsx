@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from "react";
 import { useParams, Link } from "react-router-dom";
-import { ArrowLeft, Play, CheckCircle2, BookOpen, Clock, ChevronDown, ChevronUp } from "lucide-react";
+import { ArrowLeft, Play, CheckCircle2, BookOpen, Clock, ChevronDown, ChevronUp, Lock } from "lucide-react";
 import { AuthUser } from "../../lib/auth";
 import { usePageMeta } from "../../hooks/usePageMeta";
+import { useMembership } from "../../hooks/useMembership";
+import { PremiumLockCard } from "../membership/UpgradePage";
 import { findCourseBySlugOrId } from "./courseUtils";
 import { getUserProgressCache, syncUserProgress, getContinueLesson, EVENT_PROGRESS_SYNCED } from "../../lib/progressSync";
 
@@ -15,6 +17,8 @@ export const ProgrammeOverviewPage: React.FC<ProgrammeOverviewPageProps> = ({ cu
 
   const course = findCourseBySlugOrId(programme);
   usePageMeta(course.title, course.description, { noIndex: true });
+
+  const { isPremium, isLessonFreePreview, canAccessTrack } = useMembership();
 
   const [completedLessonIds, setCompletedLessonIds] = useState<string[]>(() => {
     return getUserProgressCache().completedLessonIds;
@@ -100,6 +104,17 @@ export const ProgrammeOverviewPage: React.FC<ProgrammeOverviewPageProps> = ({ cu
           <span>
             {totalCompleted} of {allLessons.length} lessons finished ({totalPercentage}%)
           </span>
+          <span aria-hidden="true">&middot;</span>
+          {isPremium ? (
+            <span className="text-slate-900 dark:text-[#D4F636] font-semibold">Lifetime Premium Active</span>
+          ) : canAccessTrack(course.slug) ? (
+            <span>Free Starter Preview Included</span>
+          ) : (
+            <span className="inline-flex items-center gap-1 text-amber-600 dark:text-[#D4F636] font-semibold">
+              <Lock className="w-3 h-3" />
+              <span>Free Video Previews &middot; Premium Toolkits</span>
+            </span>
+          )}
         </div>
 
         <h1 className="text-2xl sm:text-4xl font-extrabold text-slate-950 dark:text-white tracking-tight text-balance">
@@ -179,6 +194,10 @@ export const ProgrammeOverviewPage: React.FC<ProgrammeOverviewPageProps> = ({ cu
                   <div className="bg-white divide-y divide-slate-100">
                     {modLessons.map((les) => {
                       const isDone = completedLessonIds.includes(les.id);
+                      const globalIdx = allLessons.findIndex((item) => item.id === les.id);
+                      const hasFreeExtras = isLessonFreePreview(course.slug, les.id, globalIdx);
+                      const showKitLock = !isPremium && !hasFreeExtras;
+
                       return (
                         <Link
                           key={les.id}
@@ -201,6 +220,15 @@ export const ProgrammeOverviewPage: React.FC<ProgrammeOverviewPageProps> = ({ cu
                           </div>
 
                           <div className="flex items-center gap-3 shrink-0">
+                            {showKitLock && (
+                              <span
+                                title="Free lesson video · Materials & quiz unlocked with Lifetime Premium"
+                                className="hidden sm:inline-flex items-center gap-1 text-[11px] font-medium text-slate-500"
+                              >
+                                <Lock className="w-3 h-3 text-amber-600" />
+                                <span>Premium kit</span>
+                              </span>
+                            )}
                             {les.duration && (
                               <span className="text-xs text-slate-500 tabular-nums flex items-center gap-1">
                                 <Clock className="w-3 h-3" />
@@ -219,6 +247,15 @@ export const ProgrammeOverviewPage: React.FC<ProgrammeOverviewPageProps> = ({ cu
           })}
         </div>
       </div>
+
+      {!isPremium && (
+        <PremiumLockCard
+          compact
+          intendedPath={`/learn/${course.slug}`}
+          title={`Unlock all ${course.title} materials, prompts, and quizzes`}
+          description="Embedded lesson videos remain free to watch. Upgrade once for Lifetime Premium to unlock full downloadable toolkits, assessments, Community, Resources, and Opportunities."
+        />
+      )}
     </div>
   );
 };

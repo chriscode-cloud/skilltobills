@@ -4,6 +4,7 @@ import { ArrowRight, Check, Sparkles, BookOpen, Clock, Target, Compass } from "l
 import { BrandLogo } from "../BrandLogo";
 import { AuthUser, setStoredUser } from "../../lib/auth";
 import { supabase, isSupabaseConfigured } from "../../lib/supabase";
+import { consumeIntendedDestination } from "../../lib/membership";
 import { usePageMeta } from "../../hooks/usePageMeta";
 
 interface OnboardingPageProps {
@@ -124,7 +125,8 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({ currentUser }) =
     }
 
     setSaving(false);
-    navigate(`/learn/${destinationSlug}`, { replace: true });
+    const savedDestination = consumeIntendedDestination();
+    navigate(savedDestination || `/learn/${destinationSlug}`, { replace: true });
   };
 
   const handleSkip = async () => {
@@ -149,7 +151,8 @@ export const OnboardingPage: React.FC<OnboardingPageProps> = ({ currentUser }) =
       }
     }
 
-    navigate("/dashboard", { replace: true });
+    const savedDestination = consumeIntendedDestination();
+    navigate(savedDestination || "/dashboard", { replace: true });
   };
 
   return (

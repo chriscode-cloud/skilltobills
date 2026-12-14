@@ -41,6 +41,12 @@ import { usePageMeta } from "./hooks/usePageMeta";
 import { truncateMeta } from "./lib/seo";
 import { Loader2 } from "lucide-react";
 import { MotionConfig } from "framer-motion";
+import { MembershipProvider } from "./hooks/useMembership";
+import { UpgradePage } from "./components/membership/UpgradePage";
+import { CommunityPage } from "./components/pages/CommunityPage";
+import { ResourcesPage } from "./components/pages/ResourcesPage";
+import { OpportunitiesPage } from "./components/pages/OpportunitiesPage";
+import { saveIntendedDestination, consumeIntendedDestination } from "./lib/membership";
 
 // Vercel platform SDK stripped in compliance with migration constraints
 const Analytics = () => null;
@@ -61,6 +67,7 @@ const RequireAuth: React.FC<{
     );
   }
   if (!currentUser) {
+    saveIntendedDestination(`${location.pathname}${location.search}`);
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
   if (!currentUser.onboardingCompleted && !isUserAdmin(currentUser) && location.pathname !== "/onboarding") {
@@ -87,7 +94,8 @@ const RedirectIfAuth: React.FC<{
     if (!currentUser.onboardingCompleted && !isUserAdmin(currentUser)) {
       return <Navigate to="/onboarding" replace />;
     }
-    return <Navigate to="/dashboard" replace />;
+    const target = consumeIntendedDestination() || "/dashboard";
+    return <Navigate to={target} replace />;
   }
   return <>{children}</>;
 };
@@ -151,7 +159,7 @@ const ProgramPageWrapper: React.FC<{ currentUser: AuthUser | null }> = ({ curren
 
   const handleEnroll = async (title: string) => {
     if (!currentUser) {
-      sessionStorage.setItem("pathivo_redirect", `/learn/${slug || "ai-virtual-influencers"}`);
+      saveIntendedDestination(`/learn/${slug || "ai-virtual-influencers"}`);
       navigate("/signup");
       return;
     }
@@ -332,9 +340,12 @@ function HashAndSessionManager({
               setCurrentUser(authUser);
               setAuthChecked(true);
               syncUserProgress(authUser).catch(() => {});
-              navigate(authUser.onboardingCompleted || isUserAdmin(authUser) ? "/dashboard" : "/onboarding", {
-                replace: true,
-              });
+              if (authUser.onboardingCompleted || isUserAdmin(authUser)) {
+                const target = consumeIntendedDestination() || "/dashboard";
+                navigate(target, { replace: true });
+              } else {
+                navigate("/onboarding", { replace: true });
+              }
               return;
             }
           }
@@ -365,9 +376,12 @@ function HashAndSessionManager({
             setAuthChecked(true);
             syncUserProgress(authUser).catch(() => {});
             window.history.replaceState(null, "", window.location.pathname);
-            navigate(authUser.onboardingCompleted || isUserAdmin(authUser) ? "/dashboard" : "/onboarding", {
-              replace: true,
-            });
+            if (authUser.onboardingCompleted || isUserAdmin(authUser)) {
+              const target = consumeIntendedDestination() || "/dashboard";
+              navigate(target, { replace: true });
+            } else {
+              navigate("/onboarding", { replace: true });
+            }
             return;
           }
         } catch (e) {
@@ -391,9 +405,12 @@ function HashAndSessionManager({
             setAuthChecked(true);
             syncUserProgress(authUser).catch(() => {});
             window.history.replaceState(null, "", window.location.pathname);
-            navigate(authUser.onboardingCompleted || isUserAdmin(authUser) ? "/dashboard" : "/onboarding", {
-              replace: true,
-            });
+            if (authUser.onboardingCompleted || isUserAdmin(authUser)) {
+              const target = consumeIntendedDestination() || "/dashboard";
+              navigate(target, { replace: true });
+            } else {
+              navigate("/onboarding", { replace: true });
+            }
             return;
           }
         } catch (e) {
@@ -605,15 +622,13 @@ export function AppRoutes() {
               window.history.replaceState(null, "", window.location.pathname);
             }
 
-            localStorage.removeItem("pathivo_target_after_auth");
-            localStorage.removeItem("skill2bills_target_after_auth");
-
             if (!isCompleted && userRole !== "admin") {
               if (window.location.pathname !== "/onboarding") {
                 window.location.assign("/onboarding");
               }
             } else if (window.location.pathname === "/login" || window.location.pathname === "/signup") {
-              window.location.assign("/dashboard");
+              const target = consumeIntendedDestination() || "/dashboard";
+              window.location.assign(target);
             }
           } else if (event === "SIGNED_OUT" || (event === "INITIAL_SESSION" && !session?.user)) {
             clearStoredUser();
@@ -664,98 +679,105 @@ export function AppRoutes() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <HashAndSessionManager setCurrentUser={setCurrentUser} setAuthChecked={setAuthChecked} />
+      <MembershipProvider currentUser={currentUser}>
+        <HashAndSessionManager setCurrentUser={setCurrentUser} setAuthChecked={setAuthChecked} />
 
-      <Routes>
-        {/* PUBLIC SHELL ROUTES */}
-        <Route element={<PublicShell currentUser={currentUser} onLogout={handleLogout} />}>
-          <Route path="/" element={<HomePage currentUser={currentUser} />} />
-          <Route path="/programmes" element={<Navigate to="/#pathways" replace />} />
-          <Route path="/programmes/:slug" element={<ProgramPageWrapper currentUser={currentUser} />} />
-          <Route path="/blog" element={<BlogPageWrapper />} />
-          <Route path="/blog/:slug" element={<BlogPageWrapper />} />
-          <Route path="/support" element={<SupportPage currentUser={currentUser} />} />
-          <Route path="/terms" element={<LegalPage type="terms" />} />
-          <Route path="/privacy" element={<LegalPage type="privacy" />} />
-          <Route path="/earnings-disclaimer" element={<LegalPage type="earnings" />} />
-        </Route>
+        <Routes>
+          {/* PUBLIC SHELL ROUTES */}
+          <Route element={<PublicShell currentUser={currentUser} onLogout={handleLogout} />}>
+            <Route path="/" element={<HomePage currentUser={currentUser} />} />
+            <Route path="/programmes" element={<Navigate to="/#pathways" replace />} />
+            <Route path="/programmes/:slug" element={<ProgramPageWrapper currentUser={currentUser} />} />
+            <Route path="/pricing" element={<UpgradePage currentUser={currentUser} />} />
+            <Route path="/upgrade" element={<UpgradePage currentUser={currentUser} />} />
+            <Route path="/blog" element={<BlogPageWrapper />} />
+            <Route path="/blog/:slug" element={<BlogPageWrapper />} />
+            <Route path="/support" element={<SupportPage currentUser={currentUser} />} />
+            <Route path="/terms" element={<LegalPage type="terms" />} />
+            <Route path="/privacy" element={<LegalPage type="privacy" />} />
+            <Route path="/earnings-disclaimer" element={<LegalPage type="earnings" />} />
+          </Route>
 
-        {/* AUTH ROUTES (Redirects to dashboard if already authenticated) */}
-        <Route path="/auth" element={<Navigate to="/login" replace />} />
-        <Route path="/authpage" element={<Navigate to="/login" replace />} />
-        <Route
-          path="/login"
-          element={
-            <RedirectIfAuth currentUser={currentUser} authChecked={authChecked}>
-              <AuthPage initialMode="login" />
-            </RedirectIfAuth>
-          }
-        />
-        <Route
-          path="/signup"
-          element={
-            <RedirectIfAuth currentUser={currentUser} authChecked={authChecked}>
-              <AuthPage initialMode="signup" />
-            </RedirectIfAuth>
-          }
-        />
+          {/* AUTH ROUTES (Redirects to intended destination or dashboard if already authenticated) */}
+          <Route path="/auth" element={<Navigate to="/login" replace />} />
+          <Route path="/authpage" element={<Navigate to="/login" replace />} />
+          <Route
+            path="/login"
+            element={
+              <RedirectIfAuth currentUser={currentUser} authChecked={authChecked}>
+                <AuthPage initialMode="login" />
+              </RedirectIfAuth>
+            }
+          />
+          <Route
+            path="/signup"
+            element={
+              <RedirectIfAuth currentUser={currentUser} authChecked={authChecked}>
+                <AuthPage initialMode="signup" />
+              </RedirectIfAuth>
+            }
+          />
 
-        {/* ONBOARDING ROUTE */}
-        <Route
-          path="/onboarding"
-          element={
-            !authChecked ? (
-              <div className="min-h-screen bg-black flex flex-col items-center justify-center text-white space-y-3">
-                <Loader2 className="w-7 h-7 animate-spin text-[#D4F636]" />
-                <p className="text-xs text-zinc-400 font-mono">Verifying session...</p>
-              </div>
-            ) : currentUser ? (
-              <OnboardingPage currentUser={currentUser} />
-            ) : (
-              <Navigate to="/login" replace />
-            )
-          }
-        />
+          {/* ONBOARDING ROUTE */}
+          <Route
+            path="/onboarding"
+            element={
+              !authChecked ? (
+                <div className="min-h-screen bg-black flex flex-col items-center justify-center text-white space-y-3">
+                  <Loader2 className="w-7 h-7 animate-spin text-[#D4F636]" />
+                  <p className="text-xs text-zinc-400 font-mono">Verifying session...</p>
+                </div>
+              ) : currentUser ? (
+                <OnboardingPage currentUser={currentUser} />
+              ) : (
+                <Navigate to="/login" replace />
+              )
+            }
+          />
 
-        {/* APP SHELL ROUTES (Guarded for Logged-In Students) */}
-        <Route
-          element={
-            <RequireAuth currentUser={currentUser} authChecked={authChecked}>
-              <AppShell currentUser={currentUser!} onLogout={handleLogout} />
-            </RequireAuth>
-          }
-        >
-          <Route path="/dashboard" element={<DashboardPage currentUser={currentUser!} />} />
-          <Route path="/learn" element={<MyProgrammesPage currentUser={currentUser!} />} />
-          <Route path="/learn/:programme" element={<ProgrammeOverviewPage currentUser={currentUser!} />} />
-          <Route path="/settings" element={<Navigate to="/settings/profile" replace />} />
-          <Route path="/settings/*" element={<SettingsPages currentUser={currentUser!} />} />
-        </Route>
+          {/* APP SHELL ROUTES (Guarded for Logged-In Students) */}
+          <Route
+            element={
+              <RequireAuth currentUser={currentUser} authChecked={authChecked}>
+                <AppShell currentUser={currentUser!} onLogout={handleLogout} />
+              </RequireAuth>
+            }
+          >
+            <Route path="/dashboard" element={<DashboardPage currentUser={currentUser!} />} />
+            <Route path="/learn" element={<MyProgrammesPage currentUser={currentUser!} />} />
+            <Route path="/learn/:programme" element={<ProgrammeOverviewPage currentUser={currentUser!} />} />
+            <Route path="/community" element={<CommunityPage currentUser={currentUser!} />} />
+            <Route path="/resources" element={<ResourcesPage currentUser={currentUser!} />} />
+            <Route path="/opportunities" element={<OpportunitiesPage currentUser={currentUser!} />} />
+            <Route path="/settings" element={<Navigate to="/settings/profile" replace />} />
+            <Route path="/settings/*" element={<SettingsPages currentUser={currentUser!} />} />
+          </Route>
 
-        {/* STANDALONE LESSON PLAYER VIEW (Full screen curriculum stage) */}
-        <Route
-          path="/learn/:programme/:lesson"
-          element={
-            <RequireAuth currentUser={currentUser} authChecked={authChecked}>
-              <LessonPlayerPage currentUser={currentUser} />
-            </RequireAuth>
-          }
-        />
+          {/* STANDALONE LESSON PLAYER VIEW (Full screen curriculum stage) */}
+          <Route
+            path="/learn/:programme/:lesson"
+            element={
+              <RequireAuth currentUser={currentUser} authChecked={authChecked}>
+                <LessonPlayerPage currentUser={currentUser} />
+              </RequireAuth>
+            }
+          />
 
-        {/* ADMIN ROUTES (Guarded by Server-Verified Role) */}
-        <Route
-          path="/admin/*"
-          element={
-            <AdminGuard currentUser={currentUser}>
-              <AdminDashboard onBackToWebsite={() => window.location.assign("/dashboard")} />
-            </AdminGuard>
-          }
-        />
+          {/* ADMIN ROUTES (Guarded by Server-Verified Role) */}
+          <Route
+            path="/admin/*"
+            element={
+              <AdminGuard currentUser={currentUser}>
+                <AdminDashboard onBackToWebsite={() => window.location.assign("/dashboard")} />
+              </AdminGuard>
+            }
+          />
 
-        {/* 404 FALLBACK */}
-        <Route path="*" element={<NotFoundPage />} />
-      </Routes>
-      <Analytics />
+          {/* 404 FALLBACK */}
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
+        <Analytics />
+      </MembershipProvider>
     </MotionConfig>
   );
 }

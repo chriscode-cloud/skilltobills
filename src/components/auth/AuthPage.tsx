@@ -5,6 +5,7 @@ import { BrandLogo } from "../BrandLogo";
 import { supabase, isSupabaseConfigured, sendMagicLink, verifyOtpCode } from "../../lib/supabase";
 import { setStoredUser, AuthUser, isEmailRateLimited, setEmailRateLimited } from "../../lib/auth";
 import { syncUserProgress } from "../../lib/progressSync";
+import { saveIntendedDestination, peekIntendedDestination, consumeIntendedDestination } from "../../lib/membership";
 import { usePageMeta } from "../../hooks/usePageMeta";
 import { ImageSlider } from "@/components/ui/image-slider";
 
@@ -78,18 +79,13 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
     return () => clearInterval(timer);
   }, [authStep, resendCountdown]);
 
-  // Retrieve post-login destination
+  // Retrieve post-login destination without dropping it if onboarding runs first
   const getDestination = (user?: AuthUser) => {
     if (user && !user.onboardingCompleted && user.role !== "admin") {
       return "/onboarding";
     }
-    const saved = sessionStorage.getItem("pathivo_redirect") || sessionStorage.getItem("skill2bills_redirect");
-    sessionStorage.removeItem("pathivo_redirect");
-    sessionStorage.removeItem("skill2bills_redirect");
-    if (saved && !saved.startsWith("/login") && !saved.startsWith("/signup") && !saved.startsWith("/onboarding")) {
-      return saved;
-    }
-    return "/dashboard";
+    const saved = consumeIntendedDestination();
+    return saved || "/dashboard";
   };
 
   // Step 1: Submit email to send magic link & 8-digit OTP code
@@ -360,10 +356,10 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
     setLoading(true);
 
     try {
-      const targetRoute = "/dashboard";
-      localStorage.setItem("pathivo_target_after_auth", targetRoute);
+      const existingTarget = peekIntendedDestination() || "/dashboard";
+      saveIntendedDestination(existingTarget);
 
-      const redirectUri = `${window.location.origin}${targetRoute}`;
+      const redirectUri = `${window.location.origin}/dashboard`;
       const { data, error } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
@@ -717,12 +713,6 @@ export const AuthPage: React.FC<AuthPageProps> = ({ initialMode = "login" }) => 
             </div>
           )}
         </div>
-      </div>
-
-      <div className="mt-6 text-center text-xs text-zinc-500">
-        <Link to="/" className="hover:text-zinc-300 transition-colors">
-          &larr; Back to Pathivo Home
-        </Link>
       </div>
     </div>
   );

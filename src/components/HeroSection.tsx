@@ -1,6 +1,10 @@
-import React from "react";
+import React, { useState } from "react";
 import { CheckCircle2 } from "lucide-react";
 import { AnimatedWords, RevealBlock, RotatingPhrase } from "./ui/AnimatedText";
+import creatorPortrait1 from "../assets/images/pathivo_hero_creators_1_1796845563076.jpg";
+import creatorPortrait2 from "../assets/images/pathivo_hero_creators_2_1796845563702.jpg";
+import creatorPortrait3 from "../assets/images/pathivo_hero_creators_3_1796845563921.jpg";
+import creatorPortrait4 from "../assets/images/pathivo_hero_creators_4_1796845565197.jpg";
 
 interface HeroSectionProps {
   onSignUpClick: () => void;
@@ -13,11 +17,44 @@ const FOCUS_TRACKS = [
   "Faceless YouTube Automation",
 ];
 
+const HERO_GALLERY = [
+  {
+    src: creatorPortrait1,
+    alt: "Independent digital creators collaborating outdoors in modern minimalist streetwear",
+    shape: "rounded-[24px] sm:rounded-[30px]",
+    fallbackBg: "bg-[#0A0A0C] text-white",
+    fallbackLabel: "Creator Collective",
+  },
+  {
+    src: creatorPortrait2,
+    alt: "Two emerging creators smiling in studio daylight wearing black and chartreuse accents",
+    shape: "rounded-full",
+    fallbackBg: "bg-[#D4F636] text-[#0A0A0C]",
+    fallbackLabel: "AI & Visual Storytelling",
+  },
+  {
+    src: creatorPortrait3,
+    alt: "Creators reviewing a short-form video edit together on a smartphone in warm studio light",
+    shape: "rounded-[24px] sm:rounded-[30px]",
+    fallbackBg: "bg-slate-900 text-white",
+    fallbackLabel: "Short-Form Production",
+  },
+  {
+    src: creatorPortrait4,
+    alt: "Circle of diverse digital creators looking into the camera against bright daylight sky",
+    shape: "rounded-full",
+    fallbackBg: "bg-[#F4F7E6] text-[#0A0A0C]",
+    fallbackLabel: "Creator Community",
+  },
+] as const;
+
 export const HeroSection: React.FC<HeroSectionProps> = ({ onSignUpClick }) => {
+  const [failedImages, setFailedImages] = useState<Record<number, boolean>>({});
+
   return (
     <section
       id="hero"
-      className="relative bg-white text-slate-950 py-20 sm:py-28 lg:py-32 px-4 sm:px-8 lg:px-16 overflow-hidden border-b border-slate-100"
+      className="relative bg-white text-slate-950 pt-14 sm:pt-20 lg:pt-24 pb-12 sm:pb-16 px-4 sm:px-8 lg:px-12 overflow-hidden border-b border-slate-100"
     >
       <div className="relative z-10 max-w-4xl mx-auto text-center flex flex-col items-center">
         <RevealBlock trigger="mount" delayMs={0} className="mb-5">
@@ -39,16 +76,16 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onSignUpClick }) => {
           text="Learn What's Actually Happening in Content, AI, and Digital Products"
           accentPhrase="Content, AI, and Digital Products"
           accentBarClassName="bg-[#D4F636]"
-          className="text-4xl sm:text-6xl md:text-7xl font-black tracking-tight text-slate-950 leading-[1.08] mb-6 max-w-4xl text-balance"
+          className="text-4xl sm:text-6xl md:text-7xl font-black tracking-tight text-slate-950 leading-[1.05] mb-6 max-w-4xl text-balance"
         />
 
-        <RevealBlock trigger="mount" delayMs={260} className="max-w-3xl">
-          <p className="text-slate-700 text-lg sm:text-xl lg:text-2xl font-normal leading-relaxed mb-10">
+        <RevealBlock trigger="mount" delayMs={260} className="max-w-2xl">
+          <p className="text-slate-700 text-lg sm:text-xl font-normal leading-relaxed mb-8">
             Hands-on skills in AI content creation, digital tools, and emerging trends. Learn it, build it, use it for your own content or business.
           </p>
         </RevealBlock>
 
-        <RevealBlock trigger="mount" delayMs={360} className="w-full sm:w-auto mb-10">
+        <RevealBlock trigger="mount" delayMs={360} className="w-full sm:w-auto mb-7">
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <button
               type="button"
@@ -78,7 +115,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onSignUpClick }) => {
           </div>
         </RevealBlock>
 
-        <RevealBlock trigger="mount" delayMs={460}>
+        <RevealBlock trigger="mount" delayMs={440}>
           <div className="flex flex-wrap items-center justify-center gap-y-2 gap-x-6 text-sm text-slate-600 font-medium">
             <div className="flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 text-slate-900" aria-hidden="true" />
@@ -95,6 +132,38 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onSignUpClick }) => {
           </div>
         </RevealBlock>
       </div>
+
+      <RevealBlock trigger="mount" delayMs={500} className="relative z-10 max-w-[1280px] mx-auto mt-10 sm:mt-14">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 items-stretch">
+          {HERO_GALLERY.map((item, idx) => (
+            <div
+              key={item.fallbackLabel}
+              className={`aspect-[3/4] w-full overflow-hidden border border-black/10 bg-slate-100 shadow-sm ${item.shape}`}
+            >
+              {failedImages[idx] ? (
+                <div
+                  className={`w-full h-full flex items-center justify-center p-6 text-center font-bold tracking-tight text-sm ${item.fallbackBg}`}
+                >
+                  <span>{item.fallbackLabel}</span>
+                </div>
+              ) : (
+                <img
+                  src={item.src}
+                  alt={item.alt}
+                  referrerPolicy="no-referrer"
+                  onError={() =>
+                    setFailedImages((prev) => ({
+                      ...prev,
+                      [idx]: true,
+                    }))
+                  }
+                  className="w-full h-full object-cover object-center transition-transform duration-500 hover:scale-[1.03]"
+                />
+              )}
+            </div>
+          ))}
+        </div>
+      </RevealBlock>
     </section>
   );
 };

@@ -11,11 +11,16 @@ import {
   Loader2,
   Sun,
   Moon,
+  CreditCard,
+  Sparkles,
+  ArrowRight,
 } from "lucide-react";
 import { AuthUser, setStoredUser } from "../../lib/auth";
 import { supabase, isSupabaseConfigured } from "../../lib/supabase";
 import { usePageMeta } from "../../hooks/usePageMeta";
 import { useTheme } from "../../hooks/useTheme";
+import { useMembership } from "../../hooks/useMembership";
+import { formatCurrencyAmount } from "../../lib/membership";
 
 interface SettingsPagesProps {
   currentUser: AuthUser;
@@ -24,6 +29,7 @@ interface SettingsPagesProps {
 export const SettingsPages: React.FC<SettingsPagesProps> = ({ currentUser }) => {
   const location = useLocation();
   const { isDark, setTheme } = useTheme();
+  const { isPremium, isLifetime, membership, premiumPlan } = useMembership();
 
   const isProfile = location.pathname.endsWith("/profile") || location.pathname === "/settings";
   const isAccount = location.pathname.endsWith("/account");
@@ -438,6 +444,57 @@ export const SettingsPages: React.FC<SettingsPagesProps> = ({ currentUser }) => 
               <span className="text-xs font-mono font-bold text-slate-900 dark:text-[#D4F636]">
                 {currentUser.role?.toUpperCase() || "STUDENT"}
               </span>
+            </div>
+          </div>
+
+          <div className="bg-white dark:bg-[#131317] border border-slate-200/80 dark:border-zinc-800 rounded-3xl p-6 sm:p-8 shadow-2xs space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div className="space-y-1">
+                <h2 className="text-lg font-bold text-slate-950 dark:text-white flex items-center gap-2">
+                  <CreditCard className="w-5 h-5 text-slate-700 dark:text-[#D4F636]" />
+                  <span>Membership &amp; Billing</span>
+                </h2>
+                <p className="text-xs sm:text-sm text-slate-600 dark:text-zinc-400">
+                  {isPremium
+                    ? "Your Lifetime Premium membership is active across all devices with zero recurring fees."
+                    : `Currently on Free Starter. Upgrade once for ${formatCurrencyAmount(
+                        premiumPlan.priceAmount,
+                        premiumPlan.currency
+                      )} to keep Lifetime Premium forever.`}
+                </p>
+              </div>
+
+              <Link
+                to="/upgrade"
+                className={`px-4 py-2.5 rounded-xl text-xs font-bold inline-flex items-center gap-2 transition-colors whitespace-nowrap shrink-0 ${
+                  isPremium
+                    ? "bg-slate-100 hover:bg-slate-200 dark:bg-zinc-900 dark:hover:bg-zinc-800 text-slate-900 dark:text-white"
+                    : "bg-[#D4F636] hover:bg-[#c2e42b] text-black"
+                }`}
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>{isPremium ? "View Membership" : "Upgrade to Lifetime"}</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800">
+                <span className="text-xs text-slate-500 dark:text-zinc-400 block mb-1">Current Plan</span>
+                <span className="text-sm font-bold text-slate-950 dark:text-white">
+                  {isPremium ? (isLifetime ? "Lifetime Premium" : "Premium") : "Free Starter"}
+                </span>
+              </div>
+              <div className="p-4 rounded-2xl bg-slate-50 dark:bg-zinc-900 border border-slate-200/80 dark:border-zinc-800">
+                <span className="text-xs text-slate-500 dark:text-zinc-400 block mb-1">Billing Model</span>
+                <span className="text-sm font-bold text-slate-950 dark:text-white">
+                  {isPremium
+                    ? membership?.activatedAt
+                      ? `Lifetime · Activated ${new Date(membership.activatedAt).toLocaleDateString()}`
+                      : "One-Time Lifetime · Never Expires"
+                    : "No subscription · $0"}
+                </span>
+              </div>
             </div>
           </div>
 

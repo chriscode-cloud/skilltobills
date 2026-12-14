@@ -9,6 +9,10 @@ import {
   BookOpen,
   GraduationCap,
   MessageSquare,
+  FolderOpen,
+  Briefcase,
+  Sparkles,
+  Lock,
   Settings,
   ShieldCheck,
   LogOut,
@@ -24,6 +28,7 @@ import { LMS_COURSES } from "../lms/lmsData";
 import { getUserProgressCache, EVENT_PROGRESS_SYNCED } from "../../lib/progressSync";
 import { BrandLogo } from "../BrandLogo";
 import { useTheme } from "../../hooks/useTheme";
+import { useMembership } from "../../hooks/useMembership";
 
 interface AppShellProps {
   currentUser: AuthUser;
@@ -36,6 +41,7 @@ export const AppShell: React.FC<AppShellProps> = ({ currentUser, onLogout }) => 
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const searchWrapperRef = useRef<HTMLDivElement | null>(null);
   const { isDark, toggleTheme } = useTheme();
+  const { isPremium } = useMembership();
 
   // Determine active track from URL or user profile
   const rawTrackSlug = location.pathname.startsWith("/learn/")
@@ -126,6 +132,14 @@ export const AppShell: React.FC<AppShellProps> = ({ currentUser, onLogout }) => 
       ? "programmes"
       : location.pathname.startsWith("/learn/")
       ? "course"
+      : location.pathname.startsWith("/community")
+      ? "community"
+      : location.pathname.startsWith("/resources")
+      ? "resources"
+      : location.pathname.startsWith("/opportunities")
+      ? "opportunities"
+      : location.pathname.startsWith("/upgrade")
+      ? "upgrade"
       : location.pathname.startsWith("/settings")
       ? "settings"
       : "dashboard";
@@ -160,7 +174,6 @@ export const AppShell: React.FC<AppShellProps> = ({ currentUser, onLogout }) => 
   const userDisplayName =
     currentUser.name || currentUser.email?.split("@")[0] || "Creator";
   const userInitial = userDisplayName.charAt(0).toUpperCase();
-  const discordUrl = import.meta.env.VITE_DISCORD_INVITE_URL || "https://discord.gg";
   const adminUser = isUserAdmin(currentUser);
 
   return (
@@ -265,6 +278,22 @@ export const AppShell: React.FC<AppShellProps> = ({ currentUser, onLogout }) => 
           </div>
 
           <div className="flex items-center gap-2.5 sm:gap-3 shrink-0">
+            {isPremium ? (
+              <span className="hidden sm:inline-flex items-center gap-1.5 h-9 px-3 rounded-xl bg-[#D4F636]/20 dark:bg-[#D4F636]/15 border border-[#D4F636]/40 text-slate-950 dark:text-[#D4F636] text-xs font-bold whitespace-nowrap shrink-0">
+                <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                <span>Lifetime Premium</span>
+              </span>
+            ) : (
+              <Link
+                to="/upgrade"
+                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-xl bg-[#D4F636] hover:bg-[#c2e42b] text-black text-xs font-bold transition-colors whitespace-nowrap shrink-0"
+              >
+                <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                <span className="hidden sm:inline">Go Premium</span>
+                <span className="sm:hidden">Upgrade</span>
+              </Link>
+            )}
+
             {/* Dark / Light Mode Toggle */}
             <button
               type="button"
@@ -393,16 +422,64 @@ export const AppShell: React.FC<AppShellProps> = ({ currentUser, onLogout }) => 
                   <span>My Programmes</span>
                 </Link>
 
-                <a
-                  href={discordUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                <Link
+                  to="/community"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold text-slate-700 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-zinc-900 transition-colors"
+                  className={`flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
+                    currentTab === "community"
+                      ? "bg-[#D4F636] text-black"
+                      : "text-slate-700 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-zinc-900"
+                  }`}
                 >
-                  <MessageSquare className="w-4 h-4 shrink-0" />
-                  <span>Community Discord</span>
-                </a>
+                  <span className="flex items-center gap-3">
+                    <MessageSquare className="w-4 h-4 shrink-0" />
+                    <span>Community</span>
+                  </span>
+                  {!isPremium && <Lock className="w-3.5 h-3.5 text-amber-500 dark:text-[#D4F636]" />}
+                </Link>
+
+                <Link
+                  to="/resources"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={`flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
+                    currentTab === "resources"
+                      ? "bg-[#D4F636] text-black"
+                      : "text-slate-700 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-zinc-900"
+                  }`}
+                >
+                  <span className="flex items-center gap-3">
+                    <FolderOpen className="w-4 h-4 shrink-0" />
+                    <span>Resources</span>
+                  </span>
+                  {!isPremium && <Lock className="w-3.5 h-3.5 text-amber-500 dark:text-[#D4F636]" />}
+                </Link>
+
+                <Link
+                  to="/opportunities"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className={`flex items-center justify-between gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-colors ${
+                    currentTab === "opportunities"
+                      ? "bg-[#D4F636] text-black"
+                      : "text-slate-700 dark:text-zinc-300 hover:bg-slate-100 dark:hover:bg-zinc-900"
+                  }`}
+                >
+                  <span className="flex items-center gap-3">
+                    <Briefcase className="w-4 h-4 shrink-0" />
+                    <span>Opportunities</span>
+                  </span>
+                  {!isPremium && <Lock className="w-3.5 h-3.5 text-amber-500 dark:text-[#D4F636]" />}
+                </Link>
+
+                {!isPremium && (
+                  <Link
+                    to="/upgrade"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold bg-[#D4F636]/20 dark:bg-[#D4F636]/15 text-slate-950 dark:text-[#D4F636] transition-colors"
+                  >
+                    <Sparkles className="w-4 h-4 shrink-0" />
+                    <span>Lifetime Premium</span>
+                  </Link>
+                )}
 
                 <Link
                   to="/settings/profile"

@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { Play, Sparkles, BookOpen } from "lucide-react";
+import { Play, Sparkles, BookOpen, Lock } from "lucide-react";
 import { AuthUser } from "../../lib/auth";
 import { getUserEnrolledCourses } from "./courseUtils";
 import { usePageMeta } from "../../hooks/usePageMeta";
+import { useMembership } from "../../hooks/useMembership";
+import { PremiumLockCard } from "../membership/UpgradePage";
 import { getUserProgressCache, syncUserProgress, EVENT_PROGRESS_SYNCED } from "../../lib/progressSync";
 
 interface MyProgrammesPageProps {
@@ -14,6 +16,8 @@ export const MyProgrammesPage: React.FC<MyProgrammesPageProps> = ({ currentUser 
   usePageMeta("My Learning Programmes", "Your enrolled track, active modules, and lesson completion status.", {
     noIndex: true,
   });
+
+  const { isPremium, canAccessTrack } = useMembership();
 
   const [completedLessonIds, setCompletedLessonIds] = useState<string[]>(() => {
     return getUserProgressCache().completedLessonIds;
@@ -83,6 +87,7 @@ export const MyProgrammesPage: React.FC<MyProgrammesPageProps> = ({ currentUser 
               : 0;
 
             const nextLesson = allLessons.find((l) => !completedLessonIds.includes(l.id)) || allLessons[0];
+            const trackIncludedInFree = canAccessTrack(course.slug);
 
             return (
               <div
@@ -90,11 +95,22 @@ export const MyProgrammesPage: React.FC<MyProgrammesPageProps> = ({ currentUser 
                 className="bg-white dark:bg-[#131317] border border-slate-200/80 dark:border-zinc-800 rounded-3xl p-6 sm:p-8 hover:border-slate-300 dark:hover:border-zinc-700 transition-colors shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-6"
               >
                 <div className="space-y-3 max-w-2xl">
-                  <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-zinc-400 font-medium tabular-nums">
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-zinc-400 font-medium tabular-nums">
                     <BookOpen className="w-3.5 h-3.5 text-slate-500 dark:text-zinc-400" />
                     <span>{course.modules.length} modules</span>
                     <span aria-hidden="true">&middot;</span>
                     <span>{allLessons.length} lessons</span>
+                    <span aria-hidden="true">&middot;</span>
+                    {isPremium ? (
+                      <span className="text-slate-900 dark:text-[#D4F636] font-semibold">Full Access</span>
+                    ) : trackIncludedInFree ? (
+                      <span className="text-slate-700 dark:text-zinc-300 font-semibold">Starter Track Included</span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 text-amber-600 dark:text-[#D4F636] font-semibold">
+                        <Lock className="w-3 h-3" />
+                        <span>Preview Videos · Full Kits Premium</span>
+                      </span>
+                    )}
                   </div>
                   <h2 className="text-xl sm:text-2xl font-extrabold text-slate-950 dark:text-white tracking-tight">
                     {course.title}
@@ -138,6 +154,15 @@ export const MyProgrammesPage: React.FC<MyProgrammesPageProps> = ({ currentUser 
           })
         )}
       </div>
+
+      {!isPremium && (
+        <PremiumLockCard
+          compact
+          intendedPath="/learn"
+          title="Unlock the complete Pathivo creator library with one lifetime payment"
+          description="Keep watching starter lessons free anytime. Upgrade once to unlock every lesson toolkit, prompt pack, quiz, Creator Community channel, Learning Resources vault, and Opportunities board."
+        />
+      )}
     </div>
   );
 };

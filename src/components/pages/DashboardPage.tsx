@@ -1,10 +1,12 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { Link } from "react-router-dom";
-import { BookOpen, Clock, CheckCircle2, MessageSquare, ArrowRight, HelpCircle } from "lucide-react";
+import { BookOpen, Clock, CheckCircle2, MessageSquare, ArrowRight, HelpCircle, FolderOpen, Briefcase, Sparkles, Lock } from "lucide-react";
 import { AuthUser } from "../../lib/auth";
 import { Course, Lesson } from "../lms/types";
 import { findCourseBySlugOrId } from "../lms/courseUtils";
 import { usePageMeta } from "../../hooks/usePageMeta";
+import { useMembership } from "../../hooks/useMembership";
+import { formatCurrencyAmount } from "../../lib/membership";
 import { getUserProgressCache, syncUserProgress, getContinueLesson, EVENT_PROGRESS_SYNCED } from "../../lib/progressSync";
 
 
@@ -58,6 +60,8 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ currentUser }) => 
   usePageMeta("Student Dashboard", "Track your curriculum progress and continue learning.", {
     noIndex: true,
   });
+
+  const { isPremium, isLifetime, premiumPlan } = useMembership();
 
   const [completedLessonIds, setCompletedLessonIds] = useState<string[]>(() => {
     return getUserProgressCache().completedLessonIds;
@@ -129,7 +133,7 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ currentUser }) => 
   const userDisplayName = currentUser.name || currentUser.email?.split("@")[0] || "Creator";
   const firstName = userDisplayName.split(" ")[0];
   const userInitial = firstName.charAt(0).toUpperCase();
-  const discordUrl = primaryCourse.discordUrl || import.meta.env.VITE_DISCORD_INVITE_URL || "https://discord.gg";
+  const formattedPrice = formatCurrencyAmount(premiumPlan.priceAmount, premiumPlan.currency);
 
   const ringCircumference = 2 * Math.PI * 26;
   const ringOffset = ringCircumference - (ringCircumference * primaryPercentage) / 100;
@@ -354,6 +358,22 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ currentUser }) => 
                 </div>
               </div>
             </div>
+            <div className="pt-1 flex items-center justify-between gap-3 border-t border-slate-100 dark:border-zinc-800/80">
+              <div className="text-xs">
+                <span className="text-slate-500 dark:text-zinc-400">Membership: </span>
+                <strong className={isPremium ? "text-slate-950 dark:text-[#D4F636]" : "text-slate-900 dark:text-white"}>
+                  {isPremium ? (isLifetime ? "Lifetime Premium" : "Premium") : "Free Starter"}
+                </strong>
+              </div>
+              {!isPremium && (
+                <Link
+                  to="/upgrade"
+                  className="text-xs font-bold text-black bg-[#D4F636] hover:bg-[#c2e42b] px-2.5 py-1 rounded-lg transition-colors whitespace-nowrap shrink-0"
+                >
+                  Upgrade &middot; {formattedPrice}
+                </Link>
+              )}
+            </div>
           </div>
 
           {/* Creator Community Card */}
@@ -362,26 +382,78 @@ export const DashboardPage: React.FC<DashboardPageProps> = ({ currentUser }) => 
               <div className="w-9 h-9 rounded-xl bg-[#D4F636]/25 dark:bg-[#D4F636]/15 text-slate-950 dark:text-[#D4F636] flex items-center justify-center shrink-0">
                 <MessageSquare className="w-4 h-4" />
               </div>
-              <div className="space-y-1">
-                <h3 className="text-sm font-bold text-slate-950 dark:text-white">
-                  Creator Community Discord
-                </h3>
+              <div className="space-y-1 flex-1 min-w-0">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-sm font-bold text-slate-950 dark:text-white">
+                    Creator Community
+                  </h3>
+                  {!isPremium && <Lock className="w-3.5 h-3.5 text-amber-500 dark:text-[#D4F636] shrink-0" />}
+                </div>
                 <p className="text-xs text-slate-600 dark:text-zinc-400 leading-relaxed">
-                  Connect with peers, share workflow renders, and get feedback directly inside the academy Discord.
+                  Connect with peers, share workflow renders, and get critique inside the private Pathivo community.
                 </p>
               </div>
             </div>
 
-            <a
-              href={discordUrl}
-              target="_blank"
-              rel="noopener noreferrer"
+            <Link
+              to="/community"
               className="w-full py-2.5 px-4 rounded-xl bg-[#09090B] hover:bg-zinc-800 dark:bg-zinc-900 dark:hover:bg-zinc-800 dark:border dark:border-zinc-800 text-white text-xs font-semibold flex items-center justify-center gap-2 transition-colors"
             >
-              <span>Join Academy Discord</span>
+              <span>{isPremium ? "Enter Community" : "Preview Community"}</span>
               <ArrowRight className="w-3.5 h-3.5" />
-            </a>
+            </Link>
           </div>
+
+          {/* Resources & Opportunities Hub Links */}
+          <div className="grid grid-cols-2 gap-3">
+            <Link
+              to="/resources"
+              className="bg-white dark:bg-[#131317] border border-slate-200/80 dark:border-zinc-800 hover:border-slate-300 dark:hover:border-zinc-700 rounded-2xl p-4 space-y-2 transition-colors group"
+            >
+              <div className="flex items-center justify-between">
+                <FolderOpen className="w-4 h-4 text-slate-700 dark:text-[#D4F636]" />
+                {!isPremium && <Lock className="w-3.5 h-3.5 text-amber-500 dark:text-[#D4F636]" />}
+              </div>
+              <div>
+                <p className="text-xs font-bold text-slate-950 dark:text-white group-hover:underline">Resources</p>
+                <p className="text-[11px] text-slate-500 dark:text-zinc-400">Prompts &amp; templates</p>
+              </div>
+            </Link>
+
+            <Link
+              to="/opportunities"
+              className="bg-white dark:bg-[#131317] border border-slate-200/80 dark:border-zinc-800 hover:border-slate-300 dark:hover:border-zinc-700 rounded-2xl p-4 space-y-2 transition-colors group"
+            >
+              <div className="flex items-center justify-between">
+                <Briefcase className="w-4 h-4 text-slate-700 dark:text-[#D4F636]" />
+                {!isPremium && <Lock className="w-3.5 h-3.5 text-amber-500 dark:text-[#D4F636]" />}
+              </div>
+              <div>
+                <p className="text-xs font-bold text-slate-950 dark:text-white group-hover:underline">Opportunities</p>
+                <p className="text-[11px] text-slate-500 dark:text-zinc-400">Brand briefs &amp; gigs</p>
+              </div>
+            </Link>
+          </div>
+
+          {!isPremium && (
+            <Link
+              to="/upgrade"
+              className="block rounded-2xl bg-[#09090B] text-white border border-[#D4F636]/40 p-4 hover:border-[#D4F636] transition-colors"
+            >
+              <div className="flex items-center justify-between gap-3">
+                <div className="space-y-0.5 min-w-0">
+                  <p className="text-xs font-bold text-[#D4F636] flex items-center gap-1.5">
+                    <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                    <span>Lifetime Premium</span>
+                  </p>
+                  <p className="text-xs text-zinc-300 truncate">
+                    One-time {formattedPrice} &middot; Unlock full kits &amp; community
+                  </p>
+                </div>
+                <ArrowRight className="w-4 h-4 text-[#D4F636] shrink-0" />
+              </div>
+            </Link>
+          )}
 
           {/* Feedback Card */}
           <div className="bg-white dark:bg-[#131317] border border-slate-200/80 dark:border-zinc-800 rounded-2xl p-5 flex items-center justify-between gap-3 shadow-2xs transition-colors">

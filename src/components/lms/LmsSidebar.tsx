@@ -5,14 +5,27 @@ import {
   BookOpen,
   GraduationCap,
   MessageSquare,
+  FolderOpen,
+  Briefcase,
+  Sparkles,
+  Lock,
   Settings,
   LogOut,
   HelpCircle,
   ShieldCheck,
 } from "lucide-react";
 import { BrandLogo } from "../BrandLogo";
+import { useMembership } from "../../hooks/useMembership";
 
-export type LmsNavTab = "dashboard" | "course" | "programmes" | "settings";
+export type LmsNavTab =
+  | "dashboard"
+  | "course"
+  | "programmes"
+  | "community"
+  | "resources"
+  | "opportunities"
+  | "upgrade"
+  | "settings";
 
 interface LmsSidebarProps {
   currentTab: LmsNavTab;
@@ -29,7 +42,7 @@ export const LmsSidebar: React.FC<LmsSidebarProps> = ({
   onLogout,
   isAdmin = false,
 }) => {
-  const discordUrl = import.meta.env.VITE_DISCORD_INVITE_URL || "https://discord.gg";
+  const { isPremium } = useMembership();
 
   return (
     <aside className="hidden md:flex w-[72px] bg-white dark:bg-[#0D0D10] border-r border-slate-200/80 dark:border-zinc-800/80 flex-col items-center justify-between py-5 shrink-0 sticky top-0 h-screen z-30 font-sans transition-colors">
@@ -83,16 +96,68 @@ export const LmsSidebar: React.FC<LmsSidebarProps> = ({
             <GraduationCap className="w-5 h-5" />
           </Link>
 
-          <a
-            href={discordUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            title="Creator Community Discord"
-            aria-label="Creator Community Discord"
-            className="w-11 h-11 rounded-2xl flex items-center justify-center text-slate-500 dark:text-zinc-400 hover:text-slate-950 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-zinc-900 transition-colors"
+          <Link
+            to="/community"
+            title={isPremium ? "Creator Community" : "Creator Community (Lifetime Premium)"}
+            aria-label="Creator Community"
+            className={`relative w-11 h-11 rounded-2xl flex items-center justify-center transition-colors ${
+              currentTab === "community"
+                ? "bg-[#D4F636] text-black shadow-2xs"
+                : "text-slate-500 dark:text-zinc-400 hover:text-slate-950 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-zinc-900"
+            }`}
           >
             <MessageSquare className="w-5 h-5" />
-          </a>
+            {!isPremium && (
+              <Lock className="w-2.5 h-2.5 absolute bottom-1.5 right-1.5 text-amber-500 dark:text-[#D4F636]" />
+            )}
+          </Link>
+
+          <Link
+            to="/resources"
+            title={isPremium ? "Learning Resources" : "Learning Resources (Lifetime Premium)"}
+            aria-label="Learning Resources"
+            className={`relative w-11 h-11 rounded-2xl flex items-center justify-center transition-colors ${
+              currentTab === "resources"
+                ? "bg-[#D4F636] text-black shadow-2xs"
+                : "text-slate-500 dark:text-zinc-400 hover:text-slate-950 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-zinc-900"
+            }`}
+          >
+            <FolderOpen className="w-5 h-5" />
+            {!isPremium && (
+              <Lock className="w-2.5 h-2.5 absolute bottom-1.5 right-1.5 text-amber-500 dark:text-[#D4F636]" />
+            )}
+          </Link>
+
+          <Link
+            to="/opportunities"
+            title={isPremium ? "Creator Opportunities" : "Creator Opportunities (Lifetime Premium)"}
+            aria-label="Creator Opportunities"
+            className={`relative w-11 h-11 rounded-2xl flex items-center justify-center transition-colors ${
+              currentTab === "opportunities"
+                ? "bg-[#D4F636] text-black shadow-2xs"
+                : "text-slate-500 dark:text-zinc-400 hover:text-slate-950 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-zinc-900"
+            }`}
+          >
+            <Briefcase className="w-5 h-5" />
+            {!isPremium && (
+              <Lock className="w-2.5 h-2.5 absolute bottom-1.5 right-1.5 text-amber-500 dark:text-[#D4F636]" />
+            )}
+          </Link>
+
+          {!isPremium && (
+            <Link
+              to="/upgrade"
+              title="Upgrade to Lifetime Premium"
+              aria-label="Upgrade to Lifetime Premium"
+              className={`w-11 h-11 rounded-2xl flex items-center justify-center transition-colors ${
+                currentTab === "upgrade"
+                  ? "bg-[#D4F636] text-black shadow-2xs"
+                  : "bg-[#D4F636]/15 text-slate-900 dark:text-[#D4F636] hover:bg-[#D4F636] hover:text-black"
+              }`}
+            >
+              <Sparkles className="w-5 h-5" />
+            </Link>
+          )}
 
           <Link
             to="/settings/profile"

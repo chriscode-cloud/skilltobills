@@ -36,7 +36,9 @@ import {
   CheckCheck,
   Shield,
   GraduationCap,
-  BookOpen
+  BookOpen,
+  CreditCard,
+  Lock,
 } from "lucide-react";
 import { BrandLogo } from "./BrandLogo";
 import {
@@ -60,6 +62,21 @@ import {
   LearnerActivityMetrics,
   COURSE_LESSONS_INFO,
 } from "../lib/superbase/courses";
+import {
+  adminGetAllMemberships,
+  adminGetAllPayments,
+  adminSetUserMembership,
+  adminUpdatePremiumPlan,
+  adminUpdateTrackAccessRule,
+  fetchMembershipPlans,
+  fetchTrackAccessRules,
+  formatCurrencyAmount,
+  AdminMembershipRow,
+  PaymentRecord,
+  TrackAccessRule,
+  MembershipTier,
+  DEFAULT_PREMIUM_PLAN,
+} from "../lib/membership";
 
 interface AdminDashboardProps {
   onBackToWebsite: () => void;
@@ -76,7 +93,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToWebsite 
   const [inputKey, setInputKey] = useState(supabaseAnonKey || "");
   const [testStatus, setTestStatus] = useState<"idle" | "testing" | "success" | "error">("idle");
   const [testMessage, setTestMessage] = useState("");
-  const [activeTab, setActiveTab] = useState<"overview" | "leads" | "tracks" | "feedback" | "activity" | "settings">("overview");
+  const [activeTab, setActiveTab] = useState<"overview" | "leads" | "tracks" | "feedback" | "activity" | "membership" | "settings">("overview");
 
   // Learner Activity Tracking State (14-Day AI Content Creation Mini-Launch)
   const [selectedPathway, setSelectedPathway] = useState<string>("ai-virtual-influencers");
@@ -100,6 +117,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToWebsite 
   const [newExp, setNewExp] = useState("Beginner");
   const [actionNotice, setActionNotice] = useState<string | null>(null);
 
+  // Membership, Pricing & Payments Admin State
+  const [adminMemberships, setAdminMemberships] = useState<AdminMembershipRow[]>([]);
+  const [adminPayments, setAdminPayments] = useState<PaymentRecord[]>([]);
+  const [membershipLoading, setMembershipLoading] = useState(false);
+  const [membershipSearch, setMembershipSearch] = useState("");
+  const [paymentStatusFilter, setPaymentStatusFilter] = useState<"all" | "succeeded" | "pending" | "failed" | "cancelled">("all");
+  const [planPriceInput, setPlanPriceInput] = useState(String(DEFAULT_PREMIUM_PLAN.priceAmount));
+  const [planCurrencyInput, setPlanCurrencyInput] = useState(DEFAULT_PREMIUM_PLAN.currency);
+  const [planOfferInput, setPlanOfferInput] = useState(DEFAULT_PREMIUM_PLAN.specialOfferText || "");
+  const [savingPlan, setSavingPlan] = useState(false);
+  const [trackRulesAdmin, setTrackRulesAdmin] = useState<Record<string, TrackAccessRule>>({});
+  const [updatingUserId, setUpdatingUserId] = useState<string | null>(null);
+
   // Supabase Sync Modal State
   const [sqlModalOpen, setSqlModalOpen] = useState(false);
   const [batchImportModalOpen, setBatchImportModalOpen] = useState(false);
@@ -111,6 +141,35 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToWebsite 
     setActionNotice(msg);
     setTimeout(() => setActionNotice(null), 3500);
   };
+
+  const fetchMembershipAdminData = async (silent = false) => {
+    if (!silent) setMembershipLoading(true);
+    try {
+      const [rows, paymentRows, plans, rules] = await Promise.all([
+        adminGetAllMemberships(),
+        adminGetAllPayments(),
+        fetchMembershipPlans(),
+        fetchTrackAccessRules(),
+      ]);
+      setAdminMemberships(rows);
+      setAdminPayments(paymentRows);
+      setTrackRulesAdmin(rules);
+      const prem = plans.find((p) => p.slug === "premium-lifetime" || p.id === "plan-lifetime-premium");
+      if (prem) {
+        setPlanPriceInput(String(prem.priceAmount));
+        setPlanCurrencyInput(prem.currency);
+        setPlanOfferInput(prem.specialOfferText || "");
+      }
+    } catch (err) {
+      console.warn("Failed loading membership admin console:", err);
+    } finally {
+      if (!silent) setMembershipLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchMembershipAdminData(false);
+  }, []);
 
   // Load actual profiles & feedback with silent background refresh support
   const fetchProfiles = async (showSpinner = true) => {
@@ -1253,6 +1312,22 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToWebsite 
 
               <button
                 type="button"
+                onClick={() => {
+                  setActiveTab("membership");
+                  fetchMembershipAdminData(true);
+                }}
+                className={`p-3 rounded-2xl transition-all cursor-pointer relative ${
+                  activeTab === "membership"
+                    ? "bg-[#D4F636] text-black shadow-lg shadow-[#D4F636]/20 font-bold"
+                    : "text-zinc-400 hover:text-white hover:bg-white/5"
+                }`}
+                title="Membership, Pricing & Payments"
+              >
+                <CreditCard className="w-5 h-5" />
+              </button>
+
+              <button
+                type="button"
                 onClick={() => setActiveTab("settings")}
                 className={`p-3 rounded-2xl transition-all cursor-pointer relative ${
                   activeTab === "settings"
@@ -2174,6 +2249,444 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToWebsite 
           {activeTab === "activity" && (
             <div className="space-y-6 animate-in fade-in duration-200">
               {renderLearnerActivitySection(true)}
+            </div>
+          )}
+
+          {/* TAB 4.8: MEMBERSHIP, CONFIGURABLE PRICING & PAYMENT LEDGER */}
+          {activeTab === "membership" && (
+            <div className="space-y-6 animate-in fade-in duration-200">
+              {(() => {
+                const freeCount = adminMemberships.filter((m) => m.tier === "free").length;
+                const premiumCount = adminMemberships.filter((m) => m.tier === "premium" && m.status === "active").length;
+                const succeededPayments = adminPayments.filter((p) => p.status === "succeeded");
+                const totalRevenue = succeededPayments.reduce((sum, p) => sum + Number(p.amount || 0), 0);
+                const primaryCurr = succeededPayments[0]?.currency || planCurrencyInput || "USD";
+
+                const filteredMemberships = adminMemberships.filter((m) => {
+                  const q = membershipSearch.trim().toLowerCase();
+                  if (!q) return true;
+                  return (
+                    (m.email || "").toLowerCase().includes(q) ||
+                    (m.name || "").toLowerCase().includes(q)
+                  );
+                });
+
+                const filteredPayments = adminPayments.filter((p) =>
+                  paymentStatusFilter === "all" ? true : p.status === paymentStatusFilter
+                );
+
+                return (
+                  <>
+                    {/* Header */}
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                      <div>
+                        <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">
+                          Membership, Lifetime Pricing &amp; Payments
+                        </h2>
+                        <p className="text-xs text-slate-500 mt-1">
+                          Configure the one-time Lifetime Premium price, inspect verified transactions, manage track rules, and override user access.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => fetchMembershipAdminData(false)}
+                        disabled={membershipLoading}
+                        className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-black text-white text-xs font-bold inline-flex items-center gap-2 cursor-pointer self-start sm:self-auto"
+                      >
+                        <RefreshCw className={`w-3.5 h-3.5 ${membershipLoading ? "animate-spin" : ""}`} />
+                        <span>Refresh Membership Data</span>
+                      </button>
+                    </div>
+
+                    {/* KPI Cards */}
+                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                      <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5">
+                        <span className="text-xs font-semibold text-slate-500">Free Starter Accounts</span>
+                        <div className="text-2xl sm:text-3xl font-extrabold text-slate-950 mt-2 tabular-nums">
+                          {freeCount}
+                        </div>
+                      </div>
+                      <div className="bg-[#09090B] text-white border border-[#D4F636]/40 rounded-2xl p-5">
+                        <span className="text-xs font-semibold text-zinc-400">Lifetime Premium Members</span>
+                        <div className="text-2xl sm:text-3xl font-extrabold text-[#D4F636] mt-2 tabular-nums">
+                          {premiumCount}
+                        </div>
+                      </div>
+                      <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5">
+                        <span className="text-xs font-semibold text-slate-500">Verified One-Time Orders</span>
+                        <div className="text-2xl sm:text-3xl font-extrabold text-slate-950 mt-2 tabular-nums">
+                          {succeededPayments.length}
+                        </div>
+                      </div>
+                      <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5">
+                        <span className="text-xs font-semibold text-slate-500">Lifetime Revenue</span>
+                        <div className="text-2xl sm:text-3xl font-extrabold text-slate-950 mt-2 tabular-nums">
+                          {formatCurrencyAmount(totalRevenue, primaryCurr)}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Two-Column Config: Price Settings + Track Access Matrix */}
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                      {/* Configurable Lifetime Price */}
+                      <form
+                        onSubmit={async (e) => {
+                          e.preventDefault();
+                          setSavingPlan(true);
+                          try {
+                            await adminUpdatePremiumPlan({
+                              priceAmount: parseFloat(planPriceInput),
+                              currency: planCurrencyInput,
+                              specialOfferText: planOfferInput,
+                            });
+                            triggerNotice("Lifetime Premium pricing updated!");
+                            fetchMembershipAdminData(true);
+                          } catch (err: any) {
+                            triggerNotice(err?.message || "Failed saving plan price.");
+                          } finally {
+                            setSavingPlan(false);
+                          }
+                        }}
+                        className="bg-slate-50 border border-slate-200 rounded-3xl p-6 space-y-4"
+                      >
+                        <div>
+                          <h3 className="text-base font-bold text-slate-900">
+                            Lifetime Premium Price Configuration
+                          </h3>
+                          <p className="text-xs text-slate-500 mt-0.5">
+                            Checkout endpoints read directly from Supabase so client tampering cannot alter the charge amount.
+                          </p>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-3">
+                          <div>
+                            <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                              One-Time Price
+                            </label>
+                            <input
+                              type="number"
+                              step="0.01"
+                              min="1"
+                              required
+                              value={planPriceInput}
+                              onChange={(e) => setPlanPriceInput(e.target.value)}
+                              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-bold text-slate-900 tabular-nums"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                              Currency (ISO)
+                            </label>
+                            <select
+                              value={planCurrencyInput}
+                              onChange={(e) => setPlanCurrencyInput(e.target.value)}
+                              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-sm font-bold text-slate-900"
+                            >
+                              <option value="USD">USD ($)</option>
+                              <option value="NGN">NGN (₦)</option>
+                              <option value="GBP">GBP (£)</option>
+                              <option value="EUR">EUR (€)</option>
+                              <option value="CAD">CAD ($)</option>
+                            </select>
+                          </div>
+                        </div>
+
+                        <div>
+                          <label className="block text-[11px] font-bold text-slate-700 uppercase tracking-wider mb-1">
+                            Offer Banner Text
+                          </label>
+                          <input
+                            type="text"
+                            value={planOfferInput}
+                            onChange={(e) => setPlanOfferInput(e.target.value)}
+                            placeholder="Pay once, keep Lifetime Premium forever"
+                            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-white text-xs text-slate-900"
+                          />
+                        </div>
+
+                        <button
+                          type="submit"
+                          disabled={savingPlan}
+                          className="px-5 py-2.5 rounded-xl bg-[#D4F636] hover:bg-[#c2e42b] text-black text-xs font-extrabold cursor-pointer disabled:opacity-50"
+                        >
+                          {savingPlan ? "Saving Price..." : "Save Lifetime Pricing"}
+                        </button>
+                      </form>
+
+                      {/* Track Access Rules */}
+                      <div className="bg-slate-50 border border-slate-200 rounded-3xl p-6 space-y-4">
+                        <div>
+                          <h3 className="text-base font-bold text-slate-900">
+                            Track Access &amp; Free Lesson Preview Matrix
+                          </h3>
+                          <p className="text-xs text-slate-500 mt-0.5">
+                            Embedded YouTube playback remains free to stay compliant; toolkits, prompts, quizzes, community, resources, and opportunities follow these rules.
+                          </p>
+                        </div>
+
+                        <div className="space-y-2.5">
+                          {[
+                            "ai-virtual-influencers",
+                            "youtube-automation",
+                            "content-clipping",
+                            "live-streaming",
+                          ].map((slug) => {
+                            const rule = trackRulesAdmin[slug] || {
+                              trackSlug: slug,
+                              accessTier: slug === "ai-virtual-influencers" ? "free" : "premium",
+                              freeLessonLimit: slug === "ai-virtual-influencers" ? 3 : 1,
+                            };
+                            return (
+                              <div
+                                key={slug}
+                                className="bg-white border border-slate-200 rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3"
+                              >
+                                <span className="text-xs font-bold text-slate-900 font-mono">
+                                  {slug}
+                                </span>
+                                <div className="flex items-center gap-2">
+                                  <select
+                                    value={rule.accessTier}
+                                    onChange={async (e) => {
+                                      const nextTier = e.target.value as MembershipTier;
+                                      try {
+                                        await adminUpdateTrackAccessRule(slug, nextTier, rule.freeLessonLimit);
+                                        triggerNotice(`Updated ${slug} track access to ${nextTier}.`);
+                                        fetchMembershipAdminData(true);
+                                      } catch (err: any) {
+                                        triggerNotice(err?.message || "Failed updating track rule.");
+                                      }
+                                    }}
+                                    className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-xs font-bold text-slate-900"
+                                  >
+                                    <option value="free">Starter Free</option>
+                                    <option value="premium">Premium Track</option>
+                                  </select>
+
+                                  <label className="flex items-center gap-1.5 text-[11px] text-slate-600">
+                                    <span>Free previews:</span>
+                                    <input
+                                      type="number"
+                                      min="0"
+                                      max="20"
+                                      value={rule.freeLessonLimit}
+                                      onChange={async (e) => {
+                                        const limit = parseInt(e.target.value || "0", 10);
+                                        try {
+                                          await adminUpdateTrackAccessRule(slug, rule.accessTier, limit);
+                                          fetchMembershipAdminData(true);
+                                        } catch (err: any) {
+                                          triggerNotice(err?.message || "Failed updating preview count.");
+                                        }
+                                      }}
+                                      className="w-14 px-2 py-1 rounded-lg border border-slate-200 bg-slate-50 text-xs font-bold text-slate-900 tabular-nums"
+                                    />
+                                  </label>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Member Roster & Manual Grant / Revoke */}
+                    <div className="bg-slate-50 border border-slate-200 rounded-3xl p-6 space-y-4">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                          <h3 className="text-base font-bold text-slate-900">
+                            Learner Memberships Roster
+                          </h3>
+                          <p className="text-xs text-slate-500">
+                            Grant or revoke Lifetime Premium access (all overrides write to the audit log).
+                          </p>
+                        </div>
+                        <input
+                          type="text"
+                          value={membershipSearch}
+                          onChange={(e) => setMembershipSearch(e.target.value)}
+                          placeholder="Filter members by name or email..."
+                          className="px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-900 w-full sm:w-64"
+                        />
+                      </div>
+
+                      <div className="overflow-x-auto bg-white border border-slate-200 rounded-2xl">
+                        <table className="w-full text-left border-collapse">
+                          <thead>
+                            <tr className="border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                              <th className="py-3 px-4">Member</th>
+                              <th className="py-3 px-4">Plan Tier</th>
+                              <th className="py-3 px-4">Activated</th>
+                              <th className="py-3 px-4 text-right">Action</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-100 text-xs">
+                            {filteredMemberships.length === 0 ? (
+                              <tr>
+                                <td colSpan={4} className="py-8 text-center text-slate-500">
+                                  No membership records found. Ensure the membership SQL migration has been run in Supabase.
+                                </td>
+                              </tr>
+                            ) : (
+                              filteredMemberships.map((row) => {
+                                const isPremRow = row.tier === "premium" && row.status === "active";
+                                return (
+                                  <tr key={row.userId} className="hover:bg-slate-50">
+                                    <td className="py-3 px-4">
+                                      <div className="font-bold text-slate-900">{row.name}</div>
+                                      <div className="text-[11px] text-slate-500 font-mono">{row.email}</div>
+                                    </td>
+                                    <td className="py-3 px-4">
+                                      <span
+                                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold ${
+                                          isPremRow
+                                            ? "bg-[#D4F636] text-black"
+                                            : "bg-slate-100 text-slate-700"
+                                        }`}
+                                      >
+                                        {isPremRow ? "Lifetime Premium" : "Free Starter"}
+                                      </span>
+                                    </td>
+                                    <td className="py-3 px-4 text-slate-600 tabular-nums">
+                                      {row.activatedAt
+                                        ? new Date(row.activatedAt).toLocaleDateString()
+                                        : "—"}
+                                    </td>
+                                    <td className="py-3 px-4 text-right">
+                                      <button
+                                        type="button"
+                                        disabled={updatingUserId === row.userId}
+                                        onClick={async () => {
+                                          setUpdatingUserId(row.userId);
+                                          try {
+                                            await adminSetUserMembership(
+                                              row.userId,
+                                              isPremRow ? "free" : "premium"
+                                            );
+                                            triggerNotice(
+                                              isPremRow
+                                                ? `Set ${row.email} to Free Starter.`
+                                                : `Granted Lifetime Premium to ${row.email}.`
+                                            );
+                                            await fetchMembershipAdminData(true);
+                                          } catch (err: any) {
+                                            triggerNotice(err?.message || "Failed updating membership.");
+                                          } finally {
+                                            setUpdatingUserId(null);
+                                          }
+                                        }}
+                                        className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-colors cursor-pointer disabled:opacity-50 ${
+                                          isPremRow
+                                            ? "bg-slate-100 hover:bg-rose-50 text-slate-700 hover:text-rose-700"
+                                            : "bg-slate-900 hover:bg-black text-white"
+                                        }`}
+                                      >
+                                        {updatingUserId === row.userId
+                                          ? "Updating..."
+                                          : isPremRow
+                                          ? "Set Free"
+                                          : "Grant Lifetime Premium"}
+                                      </button>
+                                    </td>
+                                  </tr>
+                                );
+                              })
+                            )}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+
+                    {/* Payments Ledger */}
+                    <div className="bg-slate-50 border border-slate-200 rounded-3xl p-6 space-y-4">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                          <h3 className="text-base font-bold text-slate-900">
+                            One-Time Payment Transactions Ledger
+                          </h3>
+                          <p className="text-xs text-slate-500">
+                            Verified server-side payment records across Stripe and Paystack.
+                          </p>
+                        </div>
+
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          {(["all", "succeeded", "pending", "failed", "cancelled"] as const).map((status) => (
+                            <button
+                              key={status}
+                              type="button"
+                              onClick={() => setPaymentStatusFilter(status)}
+                              className={`px-3 py-1.5 rounded-lg text-xs font-bold capitalize cursor-pointer ${
+                                paymentStatusFilter === status
+                                  ? "bg-slate-900 text-white"
+                                  : "bg-white border border-slate-200 text-slate-600 hover:text-slate-950"
+                              }`}
+                            >
+                              {status}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="overflow-x-auto bg-white border border-slate-200 rounded-2xl">
+                        <table className="w-full text-left border-collapse">
+                          <thead>
+                            <tr className="border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                              <th className="py-3 px-4">Reference</th>
+                              <th className="py-3 px-4">Learner</th>
+                              <th className="py-3 px-4">Provider</th>
+                              <th className="py-3 px-4">Amount</th>
+                              <th className="py-3 px-4">Status</th>
+                              <th className="py-3 px-4 text-right">Date</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-100 text-xs">
+                            {filteredPayments.length === 0 ? (
+                              <tr>
+                                <td colSpan={6} className="py-8 text-center text-slate-500">
+                                  No payment records match the selected filter.
+                                </td>
+                              </tr>
+                            ) : (
+                              filteredPayments.map((p) => (
+                                <tr key={p.id} className="hover:bg-slate-50">
+                                  <td className="py-3 px-4 font-mono text-[11px] text-slate-800">
+                                    {p.reference}
+                                  </td>
+                                  <td className="py-3 px-4 text-slate-700 font-mono text-[11px]">
+                                    {p.userEmail || p.userId}
+                                  </td>
+                                  <td className="py-3 px-4 capitalize text-slate-700 font-semibold">
+                                    {p.provider}
+                                  </td>
+                                  <td className="py-3 px-4 font-bold text-slate-950 tabular-nums">
+                                    {formatCurrencyAmount(p.amount, p.currency)}
+                                  </td>
+                                  <td className="py-3 px-4">
+                                    <span
+                                      className={`inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-bold capitalize ${
+                                        p.status === "succeeded"
+                                          ? "bg-emerald-50 text-emerald-700"
+                                          : p.status === "pending"
+                                          ? "bg-amber-50 text-amber-700"
+                                          : "bg-rose-50 text-rose-700"
+                                      }`}
+                                    >
+                                      {p.status}
+                                    </span>
+                                  </td>
+                                  <td className="py-3 px-4 text-right text-slate-500 tabular-nums">
+                                    {new Date(p.createdAt).toLocaleDateString()}
+                                  </td>
+                                </tr>
+                              ))
+                            )}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  </>
+                );
+              })()}
             </div>
           )}
 
