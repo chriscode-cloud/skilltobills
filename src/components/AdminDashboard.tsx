@@ -2605,7 +2605,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onBackToWebsite 
                             One-Time Payment Transactions Ledger
                           </h3>
                           <p className="text-xs text-slate-500">
-                            Verified server-side payment records across Stripe and Paystack.
+                            Verified server-side Paystack and manual payment records.
                           </p>
                         </div>
 

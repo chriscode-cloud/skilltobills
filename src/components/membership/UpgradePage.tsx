@@ -14,7 +14,6 @@ import { useMembership } from "../../hooks/useMembership";
 import { usePageMeta } from "../../hooks/usePageMeta";
 import {
   formatCurrencyAmount,
-  fetchPaymentGatewayConfig,
   fetchUserPayments,
   createLifetimeCheckoutSession,
   verifyCheckoutPayment,
@@ -22,7 +21,6 @@ import {
   consumeIntendedDestination,
   peekIntendedDestination,
   saveIntendedDestination,
-  PaymentGatewayCapabilities,
   PaymentRecord,
 } from "../../lib/membership";
 import VitraPricing, { getCurrencySymbol, VitraPlan } from "../ui/vitra-glass-pricing";
@@ -111,8 +109,6 @@ export const UpgradePage: React.FC<UpgradePageProps> = ({ currentUser }) => {
     { noIndex: true }
   );
 
-  const [gatewayConfig, setGatewayConfig] = useState<PaymentGatewayCapabilities | null>(null);
-  const [selectedProvider, setSelectedProvider] = useState<"stripe" | "paystack" | undefined>(undefined);
   const [checkoutLoading, setCheckoutLoading] = useState(false);
   const [paymentState, setPaymentState] = useState<
     "idle" | "verifying" | "succeeded" | "pending" | "failed" | "cancelled"
@@ -122,15 +118,6 @@ export const UpgradePage: React.FC<UpgradePageProps> = ({ currentUser }) => {
   const [recentPayments, setRecentPayments] = useState<PaymentRecord[]>([]);
 
   const intendedDestination = peekIntendedDestination() || "/dashboard";
-
-  useEffect(() => {
-    fetchPaymentGatewayConfig().then((cfg) => {
-      setGatewayConfig(cfg);
-      if (cfg.defaultProvider) {
-        setSelectedProvider(cfg.defaultProvider);
-      }
-    });
-  }, []);
 
   useEffect(() => {
     if (currentUser?.id) {
@@ -210,16 +197,16 @@ export const UpgradePage: React.FC<UpgradePageProps> = ({ currentUser }) => {
 
     try {
       const result = await createLifetimeCheckoutSession({
-        provider: selectedProvider,
+        provider: "paystack",
         redirectAfter: intendedDestination,
       });
       window.location.assign(result.checkoutUrl);
     } catch (err: any) {
       setPaymentState("failed");
-      setStatusMessage(err?.message || "Could not launch payment checkout.");
+      setStatusMessage(err?.message || "Could not launch Paystack checkout.");
       setCheckoutLoading(false);
     }
-  }, [currentUser, intendedDestination, isPremium, navigate, paymentState, selectedProvider]);
+  }, [currentUser, intendedDestination, isPremium, navigate, paymentState]);
 
   const handleRetryVerifyPending = async () => {
     const pending = recentPayments.find((p) => p.status === "pending");
@@ -253,8 +240,6 @@ export const UpgradePage: React.FC<UpgradePageProps> = ({ currentUser }) => {
   };
 
   const currencySymbol = getCurrencySymbol(premiumPlan.currency);
-  const bothProvidersAvailable =
-    Boolean(gatewayConfig?.providers.stripe) && Boolean(gatewayConfig?.providers.paystack);
 
   const vitraPlans: VitraPlan[] = useMemo(
     () => [
@@ -395,38 +380,6 @@ export const UpgradePage: React.FC<UpgradePageProps> = ({ currentUser }) => {
     </div>
   );
 
-  const controlsContent =
-    bothProvidersAvailable && !isPremium ? (
-      <div
-        role="group"
-        aria-label="Choose payment method"
-        className="inline-flex items-center gap-1.5 p-1.5 rounded-full bg-black/55 backdrop-blur-xl border border-white/15"
-      >
-        <button
-          type="button"
-          onClick={() => setSelectedProvider("stripe")}
-          className={`px-4 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer ${
-            selectedProvider === "stripe"
-              ? "bg-[#D4F636] text-black"
-              : "text-zinc-300 hover:text-white"
-          }`}
-        >
-          Card / Stripe
-        </button>
-        <button
-          type="button"
-          onClick={() => setSelectedProvider("paystack")}
-          className={`px-4 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer ${
-            selectedProvider === "paystack"
-              ? "bg-[#D4F636] text-black"
-              : "text-zinc-300 hover:text-white"
-          }`}
-        >
-          Paystack / MoMo
-        </button>
-      </div>
-    ) : null;
-
   const footerContent =
     currentUser && recentPayments.length > 0 ? (
       <div className="pt-2">
@@ -485,7 +438,6 @@ export const UpgradePage: React.FC<UpgradePageProps> = ({ currentUser }) => {
       water={false}
       onSelect={handlePlanSelect}
       headerContent={headerContent}
-      controlsContent={controlsContent}
       footerContent={footerContent}
     />
   );

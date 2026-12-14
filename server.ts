@@ -3,7 +3,6 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import Stripe from "stripe";
 
 const PORT = Number(process.env.PORT || 3000);
 const isProduction = process.env.NODE_ENV === "production";
@@ -20,10 +19,7 @@ const SUPABASE_ANON_KEY =
   "sb_publishable_oXrM0xJLWZ-mZqoLjVwfCA_cCg_Kp6R";
 
 const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
-const STRIPE_SECRET_KEY = process.env.STRIPE_SECRET_KEY || "";
-const STRIPE_WEBHOOK_SECRET = process.env.STRIPE_WEBHOOK_SECRET || "";
 const PAYSTACK_SECRET_KEY = process.env.PAYSTACK_SECRET_KEY || "";
-const PREFERRED_PROVIDER = (process.env.PAYMENT_PROVIDER || "auto").toLowerCase();
 
 function getSupabaseAdmin(): SupabaseClient | null {
   if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) return null;
@@ -36,11 +32,6 @@ function getSupabaseAuthClient(): SupabaseClient {
   return createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
-}
-
-function getStripeClient(): Stripe | null {
-  if (!STRIPE_SECRET_KEY) return null;
-  return new Stripe(STRIPE_SECRET_KEY);
 }
 
 function sanitizeInternalRedirect(raw?: string | null): string {
@@ -65,15 +56,8 @@ function resolveAppOrigin(req: Request): string {
   return `${proto}://${host}`;
 }
 
-function resolveProvider(requested?: string): "stripe" | "paystack" | null {
-  const reqLower = (requested || "").toLowerCase();
-  if (reqLower === "stripe" && STRIPE_SECRET_KEY) return "stripe";
-  if (reqLower === "paystack" && PAYSTACK_SECRET_KEY) return "paystack";
-  if (PREFERRED_PROVIDER === "stripe" && STRIPE_SECRET_KEY) return "stripe";
-  if (PREFERRED_PROVIDER === "paystack" && PAYSTACK_SECRET_KEY) return "paystack";
-  if (STRIPE_SECRET_KEY) return "stripe";
-  if (PAYSTACK_SECRET_KEY) return "paystack";
-  return null;
+function resolveProvider(): "paystack" | null {
+  return PAYSTACK_SECRET_KEY ? "paystack" : null;
 }
 
 async function authenticateBearerUser(req: Request) {
@@ -160,84 +144,7 @@ async function startServer() {
   const app = express();
   app.set("trust proxy", true);
 
-  // --- Cryptographic Webhook Endpoints (Raw body required before express.json) ---
-  app.post(
-    "/api/payments/webhook/stripe",
-    express.raw({ type: "application/json" }),
-    async (req: Request, res: Response) => {
-      const stripe = getStripeClient();
-      const adminDb = getSupabaseAdmin();
-      if (!stripe || !STRIPE_WEBHOOK_SECRET || !adminDb) {
-        return res.status(503).json({ error: "Stripe webhook handler not configured." });
-      }
-
-      const sig = req.headers["stripe-signature"];
-      if (!sig || typeof sig !== "string") {
-        return res.status(400).json({ error: "Missing Stripe signature." });
-      }
-
-      let event: Stripe.Event;
-      try {
-        event = stripe.webhooks.constructEvent(req.body, sig, STRIPE_WEBHOOK_SECRET);
-      } catch (err: any) {
-        console.warn("Stripe webhook signature verification failed:", err?.message);
-        return res.status(400).json({ error: "Webhook signature verification failed." });
-      }
-
-      try {
-        if (event.type === "checkout.session.completed") {
-          const session = event.data.object as Stripe.Checkout.Session;
-          const reference = session.metadata?.reference || session.client_reference_id;
-          if (reference && session.payment_status === "paid") {
-            const { data: paymentRow } = await adminDb
-              .from("payments")
-              .select("*")
-              .eq("reference", reference)
-              .maybeSingle();
-
-            if (paymentRow && paymentRow.status !== "succeeded") {
-              const expectedMinor = Math.round(Number(paymentRow.amount) * 100);
-              const receivedMinor = Number(session.amount_total || 0);
-              if (
-                receivedMinor >= expectedMinor &&
-                (session.currency || "").toUpperCase() === paymentRow.currency.toUpperCase()
-              ) {
-                await activateLifetimePremium(adminDb, {
-                  userId: paymentRow.user_id,
-                  paymentId: paymentRow.id,
-                  planId: paymentRow.plan_id || "plan-lifetime-premium",
-                  provider: "stripe",
-                  providerTransactionId: String(session.payment_intent || session.id),
-                  reference: paymentRow.reference,
-                  amount: Number(paymentRow.amount),
-                  currency: paymentRow.currency,
-                });
-              }
-            }
-          }
-        } else if (event.type === "checkout.session.expired" || event.type === "payment_intent.payment_failed") {
-          const obj = event.data.object as any;
-          const reference = obj?.metadata?.reference;
-          if (reference) {
-            await adminDb
-              .from("payments")
-              .update({
-                status: event.type === "checkout.session.expired" ? "cancelled" : "failed",
-                updated_at: new Date().toISOString(),
-              })
-              .eq("reference", reference)
-              .eq("status", "pending");
-          }
-        }
-
-        return res.json({ received: true });
-      } catch (err: any) {
-        console.error("Stripe webhook processing error:", err);
-        return res.status(500).json({ error: "Webhook processing failed." });
-      }
-    }
-  );
-
+  // --- Cryptographic Webhook Endpoint (Raw body required before express.json) ---
   app.post(
     "/api/payments/webhook/paystack",
     express.raw({ type: "application/json" }),
@@ -314,12 +221,10 @@ async function startServer() {
 
   // --- Payment Configuration Capability Check (No secrets exposed) ---
   app.get("/api/payments/config", (_req: Request, res: Response) => {
-    const stripeReady = Boolean(STRIPE_SECRET_KEY);
     const paystackReady = Boolean(PAYSTACK_SECRET_KEY);
     const defaultProvider = resolveProvider();
     res.json({
       providers: {
-        stripe: stripeReady,
         paystack: paystackReady,
       },
       defaultProvider,
@@ -344,11 +249,11 @@ async function startServer() {
         });
       }
 
-      const provider = resolveProvider(req.body?.provider);
+      const provider = resolveProvider();
       if (!provider) {
         return res.status(503).json({
           code: "PROVIDER_NOT_CONFIGURED",
-          error: "Payment provider credentials (STRIPE_SECRET_KEY or PAYSTACK_SECRET_KEY) are not configured on the server yet.",
+          error: "Paystack credentials (PAYSTACK_SECRET_KEY) are not configured on the server yet.",
         });
       }
 
@@ -415,51 +320,6 @@ async function startServer() {
 
       const unitAmountMinor = Math.round(amountMajor * 100);
 
-      if (provider === "stripe") {
-        const stripe = getStripeClient()!;
-        const session = await stripe.checkout.sessions.create({
-          mode: "payment",
-          client_reference_id: reference,
-          customer_email: customerEmail || undefined,
-          line_items: [
-            {
-              price_data: {
-                currency: currency.toLowerCase(),
-                unit_amount: unitAmountMinor,
-                product_data: {
-                  name: `Pathivo ${plan.name}`,
-                  description: "One-time lifetime membership access. No recurring charges.",
-                },
-              },
-              quantity: 1,
-            },
-          ],
-          metadata: {
-            reference,
-            user_id: user.id,
-            plan_id: plan.id,
-            redirect_after: redirectAfter,
-          },
-          success_url: `${origin}/upgrade?payment=verify&provider=stripe&reference=${encodeURIComponent(reference)}&session_id={CHECKOUT_SESSION_ID}`,
-          cancel_url: `${origin}/upgrade?payment=cancelled&provider=stripe&reference=${encodeURIComponent(reference)}`,
-        });
-
-        await adminDb
-          .from("payments")
-          .update({
-            provider_transaction_id: session.id,
-            updated_at: new Date().toISOString(),
-          })
-          .eq("id", paymentRow.id);
-
-        return res.json({
-          provider: "stripe",
-          reference,
-          checkoutUrl: session.url,
-          sessionId: session.id,
-        });
-      }
-
       // Paystack one-time transaction initialization
       const paystackRes = await fetch("https://api.paystack.co/transaction/initialize", {
         method: "POST",
@@ -524,7 +384,6 @@ async function startServer() {
       }
 
       const reference = String(req.body?.reference || "").trim();
-      const sessionId = String(req.body?.sessionId || "").trim();
       if (!reference) {
         return res.status(400).json({ error: "Payment reference is required." });
       }
@@ -556,60 +415,6 @@ async function startServer() {
       }
 
       const expectedMinor = Math.round(Number(paymentRow.amount) * 100);
-
-      if (paymentRow.provider === "stripe") {
-        const stripe = getStripeClient();
-        if (!stripe) {
-          return res.status(503).json({ error: "Stripe secret key is not configured." });
-        }
-
-        const lookupId = sessionId || paymentRow.provider_transaction_id;
-        if (!lookupId) {
-          return res.status(400).json({ error: "Missing Stripe checkout session identifier." });
-        }
-
-        const session = await stripe.checkout.sessions.retrieve(lookupId);
-        if (session.payment_status === "paid") {
-          const receivedMinor = Number(session.amount_total || 0);
-          if (
-            receivedMinor < expectedMinor ||
-            (session.currency || "").toUpperCase() !== paymentRow.currency.toUpperCase()
-          ) {
-            await adminDb
-              .from("payments")
-              .update({ status: "failed", updated_at: new Date().toISOString() })
-              .eq("id", paymentRow.id);
-            return res.status(400).json({ status: "failed", error: "Payment amount or currency mismatch." });
-          }
-
-          const membership = await activateLifetimePremium(adminDb, {
-            userId: user.id,
-            paymentId: paymentRow.id,
-            planId: paymentRow.plan_id || "plan-lifetime-premium",
-            provider: "stripe",
-            providerTransactionId: String(session.payment_intent || session.id),
-            reference: paymentRow.reference,
-            amount: Number(paymentRow.amount),
-            currency: paymentRow.currency,
-          });
-
-          return res.json({
-            status: "succeeded",
-            membership,
-            redirectAfter: sanitizeInternalRedirect(paymentRow.redirect_after),
-          });
-        }
-
-        if (session.status === "expired") {
-          await adminDb
-            .from("payments")
-            .update({ status: "cancelled", updated_at: new Date().toISOString() })
-            .eq("id", paymentRow.id);
-          return res.json({ status: "cancelled" });
-        }
-
-        return res.json({ status: "pending" });
-      }
 
       if (paymentRow.provider === "paystack") {
         if (!PAYSTACK_SECRET_KEY) {

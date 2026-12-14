@@ -37,7 +37,7 @@ export interface PaymentRecord {
   userEmail?: string;
   userName?: string;
   planId: string | null;
-  provider: "stripe" | "paystack" | "admin_manual";
+  provider: "paystack" | "admin_manual";
   reference: string;
   providerTransactionId?: string | null;
   amount: number;
@@ -94,8 +94,8 @@ export interface CommunityAccessPayload {
 }
 
 export interface PaymentGatewayCapabilities {
-  providers: { stripe: boolean; paystack: boolean };
-  defaultProvider: "stripe" | "paystack" | null;
+  providers: { paystack: boolean };
+  defaultProvider: "paystack" | null;
   serviceRoleConfigured: boolean;
   ready: boolean;
 }
@@ -551,7 +551,7 @@ export async function fetchPaymentGatewayConfig(): Promise<PaymentGatewayCapabil
     return await res.json();
   } catch {
     return {
-      providers: { stripe: false, paystack: false },
+      providers: { paystack: false },
       defaultProvider: null,
       serviceRoleConfigured: false,
       ready: false,
@@ -560,7 +560,7 @@ export async function fetchPaymentGatewayConfig(): Promise<PaymentGatewayCapabil
 }
 
 export async function createLifetimeCheckoutSession(params?: {
-  provider?: "stripe" | "paystack";
+  provider?: "paystack";
   redirectAfter?: string;
 }): Promise<{ checkoutUrl: string; reference: string; provider: string }> {
   const token = await getAccessToken();
